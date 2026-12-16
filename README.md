@@ -2,6 +2,8 @@
 
 **How few measurements do we need to map the interaction energy between a microscope tip and a single molecule?**
 
+**[Download the interactive CoPc explorer](submission/CoPc_Explorer.html)** · Open the downloaded HTML in a browser. Click either map to compare the two signals at the same site, or choose **Scan results** to compare methods. No Python or Jupyter required.
+
 [Two-page summary](submission/summary.pdf) · [Narrated two-minute video](submission/overview.mp4) · [Transcript and visual cues](submission/script.md) · [Reproduce](#reproduce) · [Submission checklist](submission/checklist.md)
 
 ## What’s in the dataset?
