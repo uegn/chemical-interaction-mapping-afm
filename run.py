@@ -12,7 +12,7 @@ os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1",
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["prepare", "acquire", "analyse", "all"])
+    parser.add_argument("stage", choices=["prepare", "acquire", "analyse", "replicate", "all"])
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--methods", nargs="+", default=["raster", "uniform", "fixed", "adaptive"])
     parser.add_argument("--dev", action="store_true")
@@ -32,6 +32,9 @@ def main():
     if options.stage in ("analyse", "all"):
         from afm.report import analyse
         analyse(options.dev)
+    if options.stage in ("replicate", "all") and not options.dev:
+        from afm.replicate import replicate
+        replicate(options.workers)
 
 
 if __name__ == "__main__":
