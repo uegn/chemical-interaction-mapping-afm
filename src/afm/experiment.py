@@ -38,27 +38,37 @@ def load_log(job):
     return [Reading(**r) for r in saved["readings"]], saved["decisions"]
 
 
+def scan(meter, method, probe, p, *, benchmark=False):
+    """Default is deployable early stopping; scoring also needs post-stop prefixes."""
+    decisions = []
+    cap = max(p["time_s"])
+    packet_s = p["raster_dwell_s"]*p["packet_count"] if method == "raster" else p["fast_packet_s"]
+    if method in ("fixed", "adaptive"):
+        from .policy import Policy
+        policy = Policy(method, probe, p)
+    elif method not in ("raster", "uniform"):
+        raise ValueError(method)
+    for i in range(round(cap / packet_s)):
+        if method in ("raster", "uniform"):
+            raster(meter, method, i, p)
+        else:
+            decisions.append(policy.packet(meter, i))
+        last = meter.history[-1]
+        if last.index != (i+1)*p["packet_count"] or not np.isclose(
+                last.seconds, packet_s*(i+1), rtol=0, atol=1e-8):
+            raise RuntimeError("Incorrect packet cost")
+        if not benchmark and method == "adaptive" and decisions[-1]["stop"]:
+            break
+    return decisions
+
+
 def acquire(job):
     start = time.perf_counter()
     dataset, scenario, seed, method = job
     p = protocol()
     path = REAL if dataset == "real" else SYNTH
-    decisions = []
-    cap = max(p["time_s"])
-    packet_s = p["raster_dwell_s"]*p["packet_count"] if method == "raster" else p["fast_packet_s"]
     with session(path, p, p["scenarios"][scenario], seed) as meter:
-        if method in ("fixed", "adaptive"):
-            from .policy import Policy
-            policy = Policy(method, instrument(path), p)
-        for i in range(round(cap / packet_s)):
-            if method in ("raster", "uniform"):
-                raster(meter, method, i, p)
-            else:
-                decisions.append(policy.packet(meter, i))
-            last = meter.history[-1]
-            if last.index != (i+1)*p["packet_count"] or not np.isclose(
-                    last.seconds, packet_s*(i+1), rtol=0, atol=1e-8):
-                raise RuntimeError("Incorrect packet cost")
+        decisions = scan(meter, method, instrument(path), p, benchmark=True)
     save_json(logfile(job), dict(protocol=p, decisions=decisions,
                                readings=[asdict(r) for r in meter.history]))
     return round(time.perf_counter()-start, 2)
