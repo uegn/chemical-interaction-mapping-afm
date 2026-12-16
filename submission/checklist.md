@@ -6,13 +6,13 @@ The [organizers’ agenda](https://kaliningroup.github.io/mic_hackathon_3/agenda
 
 ## Prepared
 
-- [Interactive CoPc explorer](CoPc_Explorer.html) · **Download and double-click the HTML file** in a current browser. Cloud previews may block scripts. The file works offline without Python or Jupyter. Click either map to compare signals at one site, or open **Scan results** to inspect performance.
+- [Launch the interactive CoPc explorer](https://uegn.github.io/chemical-interaction-mapping-afm/) in a browser without Python or Jupyter. Click either map to compare signals at one site, or open **Scan results** to inspect performance. For offline use, download and open the [standalone HTML](CoPc_Explorer.html).
   - The file includes 38 pairs of 200 × 200 images, the two preset profiles and field statistics at all 3,001 heights, and both noise curves. Other sites use 38 heights in the preview.
   - Optional: choose **Load full HDF5** and select the [original Zenodo file](https://doi.org/10.5281/zenodo.25105350) for all 3,001 heights at any site. The viewer verifies the file and reads it locally without uploading it.
 - [Two-page summary](summary.pdf) with matched results, uncertainty and limitations. The agenda prefers Google Docs; the PDF preserves the figure layout.
 - [Two-minute video](overview.mp4) with offline synthetic narration and [timed transcript](script.md).
 - [Code and analysis](../README.md), [primary protocol](../protocol.json), [metrics](../results/metrics.json), [fresh-seed validation](../results/replication.json) and [figures](../results/).
-- Code location: [existing GitHub repository](https://github.com/uegn/chemical-interaction-mapping-afm). **A signed-out check returned HTTP 404.** Do not rely on this link alone for reviewers. A standalone ZIP of code, results, viewer and media is prepared for the shared-drive option; it excludes the local brief, original HDF5 file, simulator, scratch logs and virtual environment.
+- [Public GitHub repository](https://github.com/uegn/chemical-interaction-mapping-afm) with code, notebooks, results and media. A standalone ZIP is also prepared for the shared-drive option; it excludes the local brief, original HDF5 file, simulator, scratch logs and virtual environment.
 
 ## Reproduction
 
@@ -37,5 +37,5 @@ python build_explorer.py
 ## Before sending
 
 - [ ] Add the correct participant names, affiliation, team and contact details to the submission. No identity was inferred from the machine account.
-- [ ] Provide the ZIP in a judge-accessible drive folder or arrange access to the repository. Check links while signed out. Confirm sharing and code licensing with contributors; do not repackage the upstream inputs. See the [hackathon FAQ](https://kaliningroup.github.io/mic_hackathon_3/faq/).
+- [ ] Include the public repository and interactive explorer links in the submission. If using a shared drive, check ZIP access while signed out. Confirm code licensing with contributors; do not repackage the upstream inputs. See the [hackathon FAQ](https://kaliningroup.github.io/mic_hackathon_3/faq/).
 - [ ] Send the summary, video and working code link through the announced channel. Report **15 simulated seconds on this volume**; do not describe it as an automatic-stop success, a universal minimum or validation of the real apex–bulk split.

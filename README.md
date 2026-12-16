@@ -2,7 +2,9 @@
 
 **How few measurements do we need to map the interaction energy between a microscope tip and a single molecule?**
 
-**[Download the interactive CoPc explorer](submission/CoPc_Explorer.html)** · Open the downloaded HTML in a browser. Click either map to compare the two signals at the same site, or choose **Scan results** to compare methods. No Python or Jupyter required.
+**[Launch the interactive CoPc explorer](https://uegn.github.io/chemical-interaction-mapping-afm/)** · [Offline HTML](submission/CoPc_Explorer.html)
+
+Click either map to compare frequency shift and tunneling current at the same site, or choose **Scan results** to compare methods. The viewer runs in your browser without Python or Jupyter.
 
 [Two-page summary](submission/summary.pdf) · [Narrated two-minute video](submission/overview.mp4) · [Transcript and visual cues](submission/script.md) · [Reproduce](#reproduce) · [Submission checklist](submission/checklist.md)
 
