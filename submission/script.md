@@ -2,44 +2,50 @@
 
 Two-minute film • Offline synthetic narration (Microsoft Zira).
 
-## 0:00–0:19 · Can 300 readings recover chemical contrast?
+## 0:00–0:20 · One molecule, two microscope signals
 
-Show: Closest-plane reference and fixed scan on the same colour scale.
+Show: FM-AFM frequency shift and STM current at z = 0 Å, then stored slices to 3 Å. Dots track both signals at x = y = 10 Å. Fixed colour scales; current below 0.5 pA uses the darkest colour.
 
-Can we recover chemical contrast without measuring every pixel? On a simulated scan of cobalt phthalocyanine on gold, three hundred readings recovered the broad molecular pattern in fifteen simulated seconds. The dense reference is a reconstruction, not an independent energy measurement.
+These images show the same molecule on gold. On the left, an atomic force microscope tracks a shift in vibration frequency. In the middle, a scanning tunneling microscope measures current. Each image is one slice of a three dimensional stack. Watch the current fade as the tip rises.
 
-## 0:19–0:38 · Wait for height, not every pixel
+## 0:20–0:38 · Can 300 readings recover chemical contrast?
+
+Show: Closest-plane energy contrast from the dense inversion and fixed scan on the same colour scale.
+
+Neither signal measures energy directly. Can we use sparse frequency readings to map interaction energy and separate local changes at the apex from the rest of the tip's background? Three hundred readings captured the broad pattern in fifteen simulated seconds.
+
+## 0:38–0:53 · Wait for height, not every pixel
 
 Show: XY and Z step responses with the 0.035 Hz settling band.
 
-The microscope remembers its last position. We tested lateral and vertical steps. The frequency tracker needed up to a hundred and thirty milliseconds to settle. We wait after height changes, then estimate the equilibrium signal from phase and frequency during shorter lateral moves.
+How long should we wait at each point? The frequency tracker took up to a hundred and thirty milliseconds to settle. After changing height, we wait. During lateral scans, we correct for the lag.
 
-## 0:38–0:55 · The physics model makes the difference
+## 0:53–1:06 · The physics model makes the difference
 
 Show: Four-way error table at matched time and reading counts.
 
-We integrate the frequency shift using the Sader and Jarvis method. At fifteen seconds, both physics based designs met our energy and contrast targets. Neither a settled raster nor uniform sampling met both targets within forty five seconds.
+We convert frequency shifts to energy using the Sader and Jarvis method. Both physics based scans passed at fifteen seconds. Neither conventional scan passed by forty five seconds.
 
-## 0:55–1:14 · Knowing when to stop is harder
+## 1:06–1:19 · Knowing when to stop is harder
 
 Show: Zoom on the adaptive stop and fixed design against the contrast limit.
 
-Did adaptation help? Not on this sample. The adaptive policy shifted readings between heights. At its automatic stop, all six runs narrowly missed the contrast target, even though they had passed earlier. A predicted error is not a guarantee.
+Did adaptation help? It shifted readings between heights. At its automatic stop, all six runs missed the contrast target, even though they had passed earlier.
 
-## 1:14–1:30 · Can we separate apex and bulk?
+## 1:19–1:33 · Can we separate apex and bulk?
 
 Show: Independent synthetic apex, bulk and total errors.
 
-The experimental data contain no separate tip components. We use the corners as a bulk reference. On a synthetic surface with known components, adaptation reduced apex error, but the bulk estimate was still sensitive to the inversion.
+We estimate the background from the corners and attribute the remainder to the apex. On a synthetic surface with known energies, adaptation improved the apex estimate but not the background at fifteen seconds.
 
-## 1:30–1:45 · A fresh test at a fixed budget
+## 1:33–1:47 · A fresh test at a fixed budget
 
 Show: Paired errors on 24 new seeds against the predeclared target.
 
-We then tested a fixed fifteen second budget with twenty four new noise seeds. Both methods passed every time. This tests noise repeatability on one surface, not generalisation to other samples.
+We repeated the fifteen second scan with twenty four new noise seeds. Both designs passed every time. This tests repeatability on one surface, not transfer to new samples.
 
-## 1:45–2:00 · A simple scan, with a clear limit
+## 1:47–2:00 · A simple scan, with a clear limit
 
 Show: Dense versus reconstructed contrast at 4 Å.
 
-Our recommendation is the simpler fixed physics scan for this dataset. The main remaining limitation is weak contrast at larger heights. It looks negligible in frequency, but adds up when we integrate to energy.
+We recommend the simpler fixed scan here. The main limitation is weak contrast at greater heights. It looks negligible in frequency but adds up when we integrate to energy.

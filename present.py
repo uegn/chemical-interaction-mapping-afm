@@ -5,10 +5,13 @@ import subprocess
 import wave
 
 import run  # reproducible import path, Agg and BLAS configuration
+import h5py
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.colors import LogNorm, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
+from matplotlib.ticker import ScalarFormatter
 import numpy as np
 
 from afm.evaluate import contrast
@@ -24,11 +27,14 @@ P = protocol()
 G = json.loads((RESULTS / "metrics.json").read_text())["groups"]
 REP = json.loads((RESULTS / "replication.json").read_text())["summary"]
 STEPS = json.loads((RESULTS / "instrument.json").read_text())["steps"]
-HEADINGS = ["Can 300 readings recover chemical contrast?", "Wait for height, not every pixel",
+HEADINGS = ["One molecule, two microscope signals",
+            "Can 300 readings recover chemical contrast?", "Wait for height, not every pixel",
             "The physics model makes the difference", "Knowing when to stop is harder",
             "Can we separate apex and bulk?", "A fresh test at a fixed budget",
             "A simple scan, with a clear limit"]
 SOURCE = "Dogan et al.  •  Zenodo 25105350   /   TipVoxel 1.1   /   CoPc on Au(111)"
+# Real grid planes, not a morph between images: 0–3 Å in 0.1 Å increments.
+SWEEP = slice(0, 301, 10)
 
 
 def value(method, t=15, source="real"):
@@ -48,6 +54,81 @@ def txt(fig, x, y, content, size=12, color=INK, bold=False, **kwargs):
 
 def rule(fig, x, y, w, color="#c8d8dc"):
     fig.add_artist(Line2D([x, x+w], [y, y], color=color, lw=1, transform=fig.transFigure))
+
+
+def dataset_views():
+    """Presentation only: XY slices and co-located Z profiles, never scanner inputs."""
+    with h5py.File(REAL, "r") as f:
+        x, y, z = (f[key][:] for key in ("x", "y", "z"))
+        ix, iy = (int(np.argmin(abs(axis-10))) for axis in (x, y))
+        end = np.searchsorted(z, 5., side="right")
+        # Pixel edges for an image whose pixel centres are the file coordinates.
+        extent = []
+        for axis in (x, y):
+            half = (axis[1] - axis[0])/2
+            extent.extend((axis[0]-half, axis[-1]+half))
+        channels = []
+        for key, factor in (("FrequencyShift", 1), ("Current", 1000)):  # Hz; nA to pA
+            volume = f[key]
+            channels.append((volume[:, :, SWEEP]*factor, volume[iy, ix, :end]*factor))
+    return extent, (x[ix], y[iy]), z[:end], channels
+
+
+def plot_inputs(fig, data, *, left, bottom, width, size):
+    """Keep map geometry, scales and marked site identical across PDF, film and report."""
+    extent, site, z, channels = data
+    side = width*.254
+    height = side*fig.get_figwidth()/fig.get_figheight()
+    top = bottom+height
+    panels = [
+        ("FM-AFM: frequency shift", "viridis", Normalize(-7.5, 2), [-7, -4, -1, 2],
+         "Hz", TEAL, (-7, 0), [-6, -3, 0]),
+        ("STM: tunneling current", "magma", LogNorm(.5, 100, clip=True), [1, 3, 10, 30, 100],
+         "pA", GOLD, (-4, 100), [0, 50, 100]),
+    ]
+    artists = []
+    for i, ((stack, profile), specs) in enumerate(zip(channels, panels, strict=True)):
+        title, cmap, norm, ticks, unit, color, limits, yticks = specs
+        x0 = left+i*width*.315
+        ax = fig.add_axes([x0, bottom, side, height])
+        im = ax.imshow(stack[:, :, 0], extent=extent, origin="lower", interpolation="nearest",
+                       cmap=cmap, norm=norm)
+        ax.set_axis_off()
+        ax.set_title(title, fontsize=size, pad=size*.78)
+        for edge, lw in [(INK, .26), ("white", .13)]:
+            ax.plot(*site, "o", ms=size*.95, mfc="none", mec=edge, mew=size*lw)
+        ax.add_patch(Rectangle((.55, .55), 6.1, 2.2, fc=INK, alpha=.83, ec="none"))
+        ax.plot([1.1, 6.1], [1.05, 1.05], color="white", lw=size*.17, solid_capstyle="butt")
+        ax.text(3.6, 1.45, "5 Å", color="white", fontsize=size*.8, ha="center", va="bottom")
+        bar = fig.colorbar(im, cax=fig.add_axes([x0, bottom-.115*height, side, .047*height]),
+                           orientation="horizontal", ticks=ticks, format=ScalarFormatter())
+        bar.ax.minorticks_off()
+        bar.ax.tick_params(labelsize=size*.78, length=size*.25, pad=size*.22)
+        bar.set_label(unit if i == 0 else unit+" · log scale (floor: 0.5)", fontsize=size*.8,
+                      labelpad=size*.23, color=SLATE)
+
+        curve = fig.add_axes([left+.691*width, bottom+(.59 if i == 0 else 0)*height,
+                              width*.309, .41*height])
+        curve.plot(z, profile, lw=size*.17, color=color)
+        dot, = curve.plot([], [], "o", ms=size*.75, mfc=color, mec="white", mew=size*.1,
+                          zorder=3, clip_on=False)
+        artists.append((im, stack, dot, profile[SWEEP]))
+        curve.set(xlim=(0, 5), ylim=limits, yticks=yticks, xticks=range(6))
+        curve.set_ylabel("Δf (Hz)" if i == 0 else "I (pA)", fontsize=size*.86, color=color,
+                         labelpad=size*.22)
+        curve.tick_params(labelsize=size*.8, length=size*.25, pad=size*.2, labelbottom=i == 1)
+        curve.grid(alpha=.22)
+        if i == 0:
+            curve.set_title("At the marked site", fontsize=size, pad=size*.78)
+        else:
+            curve.set_xlabel("Relative height z (Å)", fontsize=size*.86, labelpad=size*.3)
+
+    def show_slice(index):
+        for image, values, marker, trace in artists:
+            image.set_data(values[:, :, index])
+            marker.set_data([z[SWEEP][index]], [trace[index]])
+
+    return show_slice
 
 
 def pair(fig, fields, zindex, x, y, width, fontsize):
@@ -100,25 +181,36 @@ def zoom(ax, size):
     ax.grid(axis="y", alpha=.2)
 
 
-def slides(fields):
-    for i, title in enumerate(HEADINGS, 1):
+def slides(fields, data, *, animate=False):
+    for i, title in enumerate(HEADINGS):
         fig = plt.figure(figsize=(16, 9), dpi=100)
         fig.add_artist(Rectangle((0, .978), 1, .022, transform=fig.transFigure, fc=TEAL))
-        txt(fig, .055, .918, "ML FOR MICROSCOPY    /    CHALLENGE 3.5", 14, TEAL, True)
-        txt(fig, .945, .918, f"0{i}   /   07", 14, SLATE, True, ha="right")
+        eyebrow = "ML FOR MICROSCOPY    /    CHALLENGE 3.5"
+        page = f"{i+1:02}   /   {len(HEADINGS):02}"
+        source, note = SOURCE, "FM-AFM    /    SIMULATION"
+        if i == 0:
+            eyebrow = "EXPERIMENTAL INPUT    /    PROCESSED AND INTERPOLATED"
+            page = "CLOSEST PLANE    /    z = 0 Å"
+            source = "Dogan et al. (2026)   /   Zenodo 25105350   /   CC BY-NC 4.0"
+            note = "Marked site: x = y = 10 Å"
+        txt(fig, .055, .918, eyebrow, 14, TEAL, True)
+        label = txt(fig, .945, .918, page, 14, SLATE, True, ha="right")
         txt(fig, .055, .835, title, 33, INK, True)
         rule(fig, .055, .105, .89)
-        txt(fig, .055, .073, SOURCE, 12, SLATE)
-        txt(fig, .945, .073, "FM-AFM    /    SIMULATION", 12, TEAL, True, ha="right")
+        txt(fig, .055, .073, source, 12, SLATE)
+        txt(fig, .945, .073, note, 12, TEAL, True, ha="right")
 
         def lead(number, line, description):
             txt(fig, .055, .638, number, 45, TEAL, True)
             txt(fig, .055, .508, line, 19, INK, True)
             txt(fig, .055, .412, description, 17, SLATE)
 
-        if i == 1:
+        if i == 0:
+            txt(fig, .055, .748, "Cobalt phthalocyanine on gold    /    200 × 200 pixels at 3,001 relative heights from 0 to 30 Å", 17, SLATE)
+            show_slice = plot_inputs(fig, data, left=.055, bottom=.225, width=.89, size=15)
+        elif i == 1:
             lead("15 seconds", "Simulated acquisition time",
-                 "One molecule on gold.\nA sparse measurement of the\nbroad interaction pattern.\n\nNot an absolute energy standard.")
+                 "Goal: map energy in 3D and separate\nlocal interactions from background.\n\nBoth maps use frequency shifts.\nNeither is a direct energy reading.")
             pair(fig, fields, 0, .455, .26, .505, 16)
         elif i == 2:
             lead("35 ms", "Within a constant-height plane",
@@ -175,25 +267,33 @@ def slides(fields):
             lead("Fixed scan", "Recommended for this volume",
                  "At larger heights the model misses\nweak lateral variation. Pooling it\ncan change near-surface energy\ncontrast by 12.2 meV RMS.")
             pair(fig, fields, 3, .455, .26, .505, 16)
-        fig.savefig(RUNS / f"scene-{i}.png", dpi=100)
+        if i == 0:
+            fig.savefig(RESULTS / "dataset.png", dpi=140)
+        fig.savefig(RUNS / f"scene-{i+1}.png", dpi=100)
+        if i == 0 and animate:
+            for j, height in enumerate(data[2][SWEEP][1:], 1):
+                label.set_text(f"RELATIVE HEIGHT    /    z = {height:.1f} Å")
+                show_slice(j)
+                fig.savefig(RUNS / f"height-{j}.png", dpi=100)
         plt.close(fig)
 
 
-def pdf(fields):
+def pdf(fields, data):
     fig = plt.figure(figsize=(8.5, 11))
-    txt(fig, .075, .958, "ML FOR MICROSCOPY    /    2026                                         ACTIVE EXPERIMENT    •    3.5", 10, TEAL, True)
-    txt(fig, .075, .906, "Chemical contrast in 300 readings", 24, INK, True)
-    txt(fig, .075, .851, "Simulated FM-AFM of cobalt phthalocyanine on Au(111)", 13, SLATE)
-    rule(fig, .075, .808, .85)
-    txt(fig, .075, .786, "At 15 simulated seconds, fixed and adaptive physics-based scans both met our\nenergy and contrast targets in all six primary noise runs. Neither conventional\nscan met both by 45 s. The adaptive stopping rule failed in all six runs.", 11.5, INK, True)
-    pair(fig, fields, 0, .078, .554, .396, 9)
-    txt(fig, .519, .694, "What the image means", 12, TEAL, True)
-    txt(fig, .519, .659, "CoPc, seed 101, 18.9 Å field. The fixed\nscan resolves the broad molecular shape,\nnot every local fluctuation. The dense\nreference uses the same inversion of\nprocessed frequency shifts. It measures\nsampling error, not physical truth.", 10)
-    txt(fig, .075, .449, "Matched time   /   Mean RMSE, meV", 12, TEAL, True)
-    cost_table(fig, .075, .41, .85, .035, 10)
-    txt(fig, .075, .222, "We score total energy at 0, 1, 2, 4 and 8 Å and mean-subtracted contrast at 0, 1 and 2 Å.\nEqual-weight RMSE limits: 50 and 12.5 meV; contrast must also beat a flat map. These are\nour engineering targets, not challenge rules. More readings did not guarantee lower error.", 10)
-    txt(fig, .075, .145, "Independent check", 11, TEAL, True)
-    txt(fig, .075, .113, "At the same 15 s budget, both methods passed on 24/24 fresh noise seeds (exact 95%\ninterval 85.8–100% each). Fixed: 18.57 meV total, 12.40 meV contrast. This checks noise\nrepeatability on one dataset, not transfer to new samples.", 10)
+    txt(fig, .075, .962, "ML FOR MICROSCOPY    /    2026                                         ACTIVE EXPERIMENT    •    3.5", 10, TEAL, True)
+    txt(fig, .075, .920, "Chemical contrast in 300 readings", 23.5, INK, True)
+    txt(fig, .075, .863, "What does the microscope record?", 12, TEAL, True)
+    txt(fig, .075, .832, "Both images show a cobalt phthalocyanine molecule on gold at the closest plane (z = 0). Each\nis one slice of a processed stack: 200 × 200 pixels at 3,001 relative heights from 0 to 30 Å.\nAt the marked site (x = y = 10 Å), current falls rapidly while the frequency shift first dips.", 9.8)
+    plot_inputs(fig, data, left=.075, bottom=.577, width=.85, size=7.8)
+    txt(fig, .075, .504, "How few readings can recover a 3D energy map?", 12, TEAL, True)
+    txt(fig, .075, .473, "Neither signal measures energy directly. In a simulated scan, we use frequency shifts at several\nheights to estimate the interaction energy and its uncertainty. We want to separate local changes\nat the tip apex from the broader background of the tip without measuring every point.", 9.8)
+    txt(fig, .075, .410, "Reconstructed energy contrast", 10.5, TEAL, True)
+    pair(fig, fields, 0, .075, .231, .389, 8.5)
+    txt(fig, .507, .410, "Mean error at 15 s   /   RMSE, meV", 10.5, TEAL, True)
+    cost_table(fig, .507, .362, .426, .0315, 8.5)
+    txt(fig, .507, .199, "The dense map uses the same inversion.\nIt tests sampling accuracy, not the true\ninteraction energy. Maps: seed 101.", 8.8, SLATE)
+    txt(fig, .075, .139, "Both physics scans passed in 6/6 runs at 15 s. Neither baseline passed by 45 s.", 10.5, INK, True)
+    txt(fig, .075, .110, "Our limits: 50 meV total RMSE at 0, 1, 2, 4 and 8 Å, and 12.5 meV for mean-subtracted contrast\nat 0, 1 and 2 Å, pooled equally. Contrast must also beat a flat map. On 24 fresh noise runs at 15 s,\nboth scans passed 24/24 (exact 95% interval 85.8–100% each). Fixed: 18.57 meV total, 12.40 meV\ncontrast. This tests repeatability on one surface, not transfer to other samples.", 9.4)
     with PdfPages(SUB / "summary.pdf", metadata={"Title":"Chemical contrast in 300 readings"}) as pages:
         pages.savefig(fig)
         plt.close(fig)
@@ -202,7 +302,7 @@ def pdf(fields):
         txt(fig, .075, .904, "What the probe can tell us", 22, INK, True)
         txt(fig, .075, .85, "Each TipVoxel run starts once. We discard the free reading, charge all dwell and add independent\nnoise from the supplied profiles, plus assumed 2 mrad phase noise. We use 135 ms at each new\nheight, then 35 ms laterally with a linearised phase-locked loop estimator. A spatial Gaussian\nprocess maps six low planes. We pool higher readings, adding an exponentially decaying copy\nof lower-plane contrast. Sader–Jarvis integration uses k = 2080 N/m, A = 40 pm, a 30 Å cutoff\nand relative heights. Corner mean defines bulk; the remainder is attributed to the apex.", 10)
         zoom(fig.add_axes([.145, .499, .39, .196]), 8)
-        txt(fig, .601, .701, "A failed stop", 12, TEAL, True)
+        txt(fig, .601, .701, "Automatic stop: 0 of 6 passed", 11, TEAL, True)
         txt(fig, .601, .666, "The adaptive policy shifted\nreadings toward 2.3 Å. Its error\nproxy passed twice, triggering\na stop at 25 s. Contrast error\nwas 12.62 meV versus 12.20 for\nthe fixed design. Shading shows\none SD across noise seeds.", 10)
         txt(fig, .075, .411, "How certain are the maps?", 12, TEAL, True)
         txt(fig, .075, .376, "Nominal 95% intervals covered 94–97% of reference pixels by height in the fixed 24-seed\nreplication (mean full widths 48–102 meV). At the adaptive stop in the primary study, coverage\nfell to 85–94%. A uniform 5 Å exponential extension of the measured endpoint shifted the\n15 s adaptive energy at z = 0 by −22.6 meV on average, without changing lateral contrast.", 10)
@@ -236,7 +336,14 @@ def video():
         output.setparams((*fmt, 0, "NONE", "not compressed"))
         for i, (words, data, title) in enumerate(zip(items, pcm, HEADINGS, strict=True)):
             dt = boundaries[i+1]-boundaries[i]
-            cuts.extend([f"file scene-{i+1}.png", f"duration {dt:.2f}"])
+            if i == 0:
+                # Introduce both channels at z=0 before moving through the stored planes.
+                n = len(range(SWEEP.start, SWEEP.stop, SWEEP.step))-1
+                cuts.extend(["file scene-1.png", f"duration {dt-0.2*n-1:.2f}"])
+                for j in range(1, n+1):
+                    cuts.extend([f"file height-{j}.png", "duration 1.20" if j == n else "duration 0.20"])
+            else:
+                cuts.extend([f"file scene-{i+1}.png", f"duration {dt:.2f}"])
             silence = round(dt*fmt[2])*fmt[0]*fmt[1]-len(data)
             output.writeframes(data+bytes(silence))
             stamp = lambda t: f"{int(t)//60}:{int(t)%60:02}"
@@ -251,7 +358,8 @@ def video():
                     "-movflags", "+faststart", "-t", str(duration), str(SUB/"overview.mp4")], check=True)
 
 
-VISUALS = ["Closest-plane reference and fixed scan on the same colour scale.",
+VISUALS = ["FM-AFM frequency shift and STM current at z = 0 Å, then stored slices to 3 Å. Dots track both signals at x = y = 10 Å. Fixed colour scales; current below 0.5 pA uses the darkest colour.",
+           "Closest-plane energy contrast from the dense inversion and fixed scan on the same colour scale.",
            "XY and Z step responses with the 0.035 Hz settling band.",
            "Four-way error table at matched time and reading counts.",
            "Zoom on the adaptive stop and fixed design against the contrast limit.",
@@ -264,8 +372,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--video", action="store_true", help="Requires WAVs from submission/voice.ps1")
     opts = parser.parse_args()
-    images = example()
-    pdf(images)
-    slides(images)
+    images, inputs = example(), dataset_views()
+    pdf(images, inputs)
+    slides(images, inputs, animate=opts.video)
     if opts.video:
         video()

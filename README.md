@@ -1,10 +1,36 @@
 # Chemical contrast in 300 readings
 
-**For this CoPc/Au(111) volume, use the fixed physics-based scan: 15 simulated seconds, 300 readings.** It met both predeclared error targets on 6/6 primary noisy runs and 24/24 fresh noise runs. A settled raster and uniform subsampling never met both within 45 s. Adaptive allocation also passed at 15 s, but its automatic stop at 25 s failed on all six primary runs. There is **no measured speed advantage from adaptation** here.
+**How few measurements do we need to map the interaction energy between a microscope tip and a single molecule?**
 
 [Two-page summary](submission/summary.pdf) · [Narrated two-minute video](submission/overview.mp4) · [Transcript and visual cues](submission/script.md) · [Reproduce](#reproduce) · [Submission checklist](submission/checklist.md)
 
-This is a simulated acquisition for [Microscopy Hackathon 3, challenge 3.5](https://github.com/KalininGroup/2026_ML_for_Microscopy/blob/main/3.%20Active%20Experiment/3.5_Chemical%20Interaction%20Mapping%20of%20Surfaces%20with%20Atomic%20Force%20Microscopy/3.5_README.md). The experimental file contains frequency shifts, **not measured potentials**. Agreement with a dense inversion tests sampling efficiency. Only the separate synthetic experiment has known energies and components.
+## What’s in the dataset?
+
+The [CoPc/Au(111) dataset](https://doi.org/10.5281/zenodo.25105350) contains **two stacks of images of the same molecule on gold**, not a single AFM topograph. At a fixed tip height, each pixel records a signal rather than the height of the surface. Pick one pixel and move through the stack: you get a curve showing how that signal changes as the probe moves away.
+
+![Two images of cobalt phthalocyanine on gold at the closest recorded height. Rings at the same pixel link the frequency-shift and tunneling-current images to two curves versus height.](results/dataset.png)
+
+- **Left · Frequency-modulation atomic force microscopy (FM-AFM).** Color shows the shift in the probe’s resonance frequency, Δf, in hertz. We use this channel to estimate interaction energy.
+- **Middle · Scanning tunneling microscopy (STM).** Color shows the electrical current between the tip and sample. The file stores nanoamps; the plot uses picoamps on a logarithmic scale to make weak features visible. This channel gives context but is not used for the energy reconstruction.
+- **Right · One location, many heights.** At the white rings (x = y = 10 Å), raising the tip by 1 Å reduces the current from about 91 to 17 pA. The frequency shift follows a different path: it starts at −1.98 Hz, reaches −6.19 Hz at 0.89 Å, then turns back toward zero. The curves show the first 5 Å of the full 30 Å range.
+
+The sample is cobalt phthalocyanine (CoPc) on the (111) face of gold. Each channel is a **200 × 200 × 3,001** array ordered as [y, x, z]. The lateral coordinates span 0–19.9 Å in 0.1 Å steps, roughly 2 nm across. Heights run from 0 to 30 Å in 0.01 Å steps; zero denotes the closest plane, not contact. The file also contains instrument settings and noise estimates at 38 heights for each channel.
+
+These are **processed, interpolated experimental data**, not 3,001 independent raw scans. The [video introduction](submission/overview.mp4) steps through the stored planes from 0 to 3 Å with fixed color scales. Values below 0.5 pA share the darkest color; a dark pixel does not establish a physical cutoff. During the simulated experiment, the algorithm receives individual readings from TipVoxel, never these complete images.
+
+## Why a pair of images is not enough
+
+Neither image measures energy directly. To estimate the energy at one point, we need frequency shifts over a range of heights. Recording a full height curve at every position takes time. Moving too quickly also has a cost: the frequency tracker can still be responding to the previous position when we take the next reading.
+
+The whole tip contributes to the signal. We expect the wider body of the tip to produce a broad background, while the last few atoms at its **apex** are sensitive to the site directly underneath. A map can reproduce the background yet miss the differences between neighboring sites. Those differences are the **chemical contrast** we want to preserve.
+
+## What the scan must do
+
+For [Microscopy Hackathon 3, challenge 3.5](https://github.com/KalininGroup/2026_ML_for_Microscopy/blob/main/3.%20Active%20Experiment/3.5_Chemical%20Interaction%20Mapping%20of%20Surfaces%20with%20Atomic%20Force%20Microscopy/3.5_README.md), we simulate the scan and ask **where to measure, at which heights, and how long to wait**. The aim is to use as few readings and as little time as possible while recovering the 3D energy map U(x, y, z), estimating the apex and bulk contributions, and quantifying uncertainty.
+
+We test two different claims. On CoPc, we compare a sparse scan with an energy map reconstructed from all recorded frequency shifts. That tests sampling accuracy. On a synthetic surface, we know the energy and both tip contributions independently, so we can also test whether the reconstruction separates them correctly.
+
+**Result for this sample:** The fixed physics-based scan took **15 simulated seconds and 300 readings**. It met both error targets on 6/6 primary noisy runs and 24/24 fresh noise runs. A settled raster and uniform subsampling never met both within 45 s. Adaptive allocation also passed at 15 s, but its automatic stop at 25 s failed on all six primary runs. We found no speed advantage from adaptation here.
 
 ## What counts as success?
 
@@ -184,7 +210,7 @@ Get-FileHash (Join-Path $env:AFM_DATA "CoPc_Current_FrequencyShift_clean.h5") -A
 & $py scan.py
 & $py scan.py --method adaptive --seconds 45 --heights 0 1 2 4 8
 
-# Rebuild the scored experiments, figures, summary and seven video panels:
+# Rebuild the scored experiments, figures, summary and eight video panels:
 & $py run.py all --workers 6
 & $py present.py
 
