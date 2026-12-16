@@ -83,11 +83,12 @@ def tile(ax, values, cmap, lim):
     return im
 
 
-def maps(log, estimate, dense, heights, seed):
+def maps(log, estimate, dense, heights, seed, *, fixed=False):
     n, t = len(log), log[-1].seconds
     fig, axes = plt.subplots(3, 5, figsize=(13.0, 9.7))
+    label = "Fixed physics" if fixed else "Adaptive online stop"
     heading(fig, "What the sparse scan reconstructs",
-            f"CoPc on Au(111)   /   Adaptive online stop   /   Seed {seed}   /   {n} readings in {t:.0f} s   /   Coordinates in Å")
+            f"CoPc on Au(111)   /   {label}   /   Seed {seed}   /   {n} readings in {t:.0f} s   /   Coordinates in Å")
     fig.subplots_adjust(top=.80, left=.083, right=.98, bottom=.071, hspace=.42, wspace=.32)
     for i, z in enumerate(heights[:3]):
         u = estimate["total"][i]*1000
@@ -100,7 +101,7 @@ def maps(log, estimate, dense, heights, seed):
                 ax.set_title(title, pad=12, fontsize=11)
             if j == 0:
                 ax.set_ylabel(f"z = {z} Å\nY (Å)", weight="bold", fontsize=10)
-            limits = lim if j in (0, 1, 3) else ((-100, 10) if j == 2 else (0, 50))
+            limits = lim if j in (0, 1, 3) else ((-105, 15) if j == 2 else (0, 70))
             im = tile(ax, a, ("viridis" if j in (0, 1, 3) else "magma" if j == 2 else "cividis"), limits)
             if j == 3:
                 ax.text(.5, .5, f"{a.mean():.1f} meV", transform=ax.transAxes, ha="center",
@@ -108,7 +109,7 @@ def maps(log, estimate, dense, heights, seed):
             bar = fig.colorbar(im, ax=ax, orientation="horizontal", fraction=.052, pad=.14, aspect=26)
             bar.ax.tick_params(labelsize=8, length=2)
     fig.text(.055, .017, "All colour scales in meV. Dense, total and bulk share limits within a row. Bulk is constant by construction. X increases to the right.", color=SLATE)
-    finish(fig, "maps")
+    finish(fig, "fixed" if fixed else "maps")
 
 
 def residuals(estimate, dense, heights, seed):
@@ -162,7 +163,7 @@ def render(groups):
     log, decisions = load_log(("real", "noisy", seed, "adaptive"))
     n = next((d["packet"]*p["packet_count"] for d in decisions if d["stop"]), len(log))
     log = log[:n]
-    fixed = load_log(("real", "noisy", seed, "fixed"))[0][:n]
+    fixed = load_log(("real", "noisy", seed, "fixed"))[0]
     xy = grid(p)
     dense = reference("real")["total"]
     heights = p["heights_A"]
@@ -172,4 +173,7 @@ def render(groups):
     curves(groups)
     maps(log, est, dense, heights, seed)
     residuals(est, dense, heights, seed)
-    sampling(log, fixed)
+    sampling(log, fixed[:n])
+    recommended = fixed[:300]
+    maps(recommended, predict("fixed", recommended, instrument(REAL), xy, heights),
+         dense, heights, seed, fixed=True)

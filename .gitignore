@@ -7,6 +7,7 @@ __pycache__/
 
 # Experiment output and scratch (regenerate from scripts)
 runs/
+submission/chemical-contrast-3.5.zip
 
 # Dataset and third-party simulator live outside the repo; never commit them
 *.h5
