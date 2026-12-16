@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>CoPc on gold · Interactive microscopy explorer</title>
+<style>{{STYLES}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+        <rect width="44" height="44" rx="12" fill="#073e47"/>
+        <path d="M7 31H37M9 10H22L26 16L22 23L18 16L22 10" stroke="#92e6cf" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="22" cy="27" r="2" fill="#ffc580"/>
+      </svg>
+      <div><div class="eyebrow">Microscopy Hackathon 3 &nbsp; / &nbsp; Challenge 3.5</div>
+        <h1>CoPc on gold <span>·</span> Signal explorer</h1></div>
+    </div>
+    <div class="tools">
+      <span class="badge" id="sourceBadge">Preparing data…</span>
+      <button id="open" title="Optional: use the original Zenodo file to unlock all 3,001 planes">Load full HDF5</button>
+      <input hidden type="file" id="file" accept=".h5,.hdf5">
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="notice" id="notice" role="status">Loading the embedded measurements…</div>
+  <noscript>Open this file in a web browser with JavaScript enabled. No server is required.</noscript>
+  <div id="app" hidden>
+    <nav aria-label="Explorer views">
+      <button data-page="probe">Linked maps</button>
+      <button data-page="cut">Cross-sections</button>
+      <button data-page="volume">3D slices</button>
+      <button data-page="field">Field &amp; noise</button>
+      <button data-page="study">Scan results</button>
+      <button data-page="source">Dataset</button>
+    </nav>
+    <div class="heading"><div><h2 id="title"></h2><p id="subtitle"></p></div><button id="reset">Reset view</button></div>
+    <div id="selection" class="panel">
+      <div class="controls">
+        <div class="slider">
+          <button id="play" aria-label="Play height sweep" title="Play a sweep of the 38 calibration heights">▶</button>
+          <label for="height">Height <i>z</i></label>
+          <input type="range" min="0" max="37" id="height" aria-label="Relative height">
+          <div class="unit"><input id="z" aria-label="Relative z in angstroms" type="number" min="0" max="30" step=".01" value="0"><span>Å</span></div>
+        </div>
+        <div class="coords">
+          <label for="x">x</label><div class="unit"><input id="x" type="number" step=".1" min="0" max="19.9" value="10"><span>Å</span></div>
+          <label for="y">y</label><div class="unit"><input id="y" type="number" step=".1" min="0" max="19.9" value="10"><span>Å</span></div>
+          <button id="center">Center</button><button id="corner">Corner</button>
+        </div>
+        <label id="palette">Colors <select id="colors"><option value="fixed">Fixed</option><option value="auto">Per slice</option></select></label>
+      </div>
+      <div class="selection-info"><span id="scope"></span><span id="coord"></span></div>
+    </div>
+    <section id="probe" class="view">
+      <div class="dashboard">
+        <article><div class="card-head"><div><small>FM-AFM</small><h3>Frequency shift</h3></div><strong class="teal" id="df"></strong></div><div class="map" id="map0"></div></article>
+        <article><div class="card-head"><div><small>STM</small><h3>Tunneling current</h3></div><strong class="amber" id="current"></strong></div><div class="map" id="map1"></div></article>
+        <article class="curves">
+          <div class="card-head"><div><small id="points">At the marked site</small><h3>Height profiles</h3></div>
+          <select aria-label="Profile range" id="profileRange"><option value="5">0–5 Å</option><option value="30">0–30 Å</option></select></div>
+          <div class="pair"><div id="line0"></div><div id="line1"></div></div>
+        </article>
+      </div>
+      <div class="hint"><span><b>Try it:</b> Compare the center with a corner, then raise the probe. The two signals change differently.</span>
+      <button class="link" id="csv">Save profile ↓ CSV</button></div>
+      <p class="fine">Rings mark the same site. The current palette emphasizes small values; hover for pA. Per-slice colors reveal weak variation but are not comparable across heights. Lines connect stored values.</p>
+    </section>
+    <section id="cut" class="view" hidden>
+      <div class="options"><label>Plane <select id="direction"><option value="xz">XZ · fixed y</option><option value="yz">YZ · fixed x</option></select></label>
+      <label>Height range <select id="cutRange"><option value="5">0–5 Å</option><option value="30">0–30 Å</option></select></label>
+      <p id="cutLabel"></p></div>
+      <div class="two"><article><h3>Frequency shift · Hz</h3><div class="tall" id="cut0"></div></article><article><h3>Tunneling current · pA</h3><div class="tall" id="cut1"></div></article></div>
+      <p class="fine">The vertical coordinate is relative height, not surface relief. Pixel boundaries fall halfway between available heights. Select a point on either slice to move the probe.</p>
+    </section>
+    <section id="volume" class="view" hidden>
+      <div class="options"><label>Signal <select id="signal"><option value="0">Frequency shift · Hz</option><option value="1">Tunneling current · pA</option></select></label>
+      <label>Height range <select id="volumeRange"><option value="5">0–5 Å</option><option value="30">0–30 Å</option></select></label>
+      <p>Drag to rotate · scroll to zoom · double-click to reset</p></div>
+      <article><div id="space"></div><div id="noGL" class="notice" hidden>3D requires WebGL. Use Cross-sections for the same cuts without 3D rendering.</div></article>
+      <p class="fine">The three planes intersect at your selected coordinates. This view uses every second lateral point and either the preview heights or every tenth original height, plus the selected site and endpoints. Colors interpolate between vertices; use Linked maps for pixel values.</p>
+    </section>
+    <section id="field" class="view" hidden>
+      <div class="options"><label>Height range <select id="fieldRange"><option value="5">0–5 Å</option><option value="30">0–30 Å</option></select></label>
+      <label>Quantity <select id="stat"><option value="mean">Mean and range</option><option value="sd">Lateral SD and noise</option><option value="noise">Noise only</option></select></label></div>
+      <div class="two"><article><h3>Frequency shift · Hz</h3><div class="tall" id="field0"></div></article><article><h3>Tunneling current · pA</h3><div class="tall" id="field1"></div></article></div>
+      <div class="hint" id="fieldNote"></div>
+    </section>
+    <section id="study" class="view" hidden>
+      <div class="options"><label>Cost <select id="cost"><option value="seconds">Simulated seconds</option><option value="n">Readings</option></select></label><p>Six paired noise seeds · mean RMSE · lower is better · dashed line = target</p></div>
+      <div class="two"><article><h3>Total energy error</h3><div class="tall" id="energy"></div></article><article><h3>Near-surface contrast error</h3><div class="tall" id="contrast"></div></article></div>
+      <div class="two" id="findings"></div>
+      <p class="fine">Error is relative to a dense inversion of these same frequency shifts, not an independent energy measurement. Total: z = 0, 1, 2, 4, 8 Å. Contrast: subtract each plane’s mean at 0, 1, 2 Å. The engineering criteria also require beating a flat map. Curves continue past online stops for offline comparison. No extrapolated speedup.</p>
+    </section>
+    <section id="source" class="view" hidden>
+      <div class="two">
+        <article class="text">
+          <h3>What is in the file?</h3>
+          <p>The sample is cobalt phthalocyanine (CoPc) on Au(111). FM-AFM measures a shift in resonance frequency. STM measures tunneling current. Neither channel is a height map or a direct measurement of interaction energy.</p>
+          <p>Each stack is indexed as <b>[y, x, z]</b>. The lateral grid spans 0–19.9 Å at 0.1 Å spacing. The 3,001 processed, interpolated heights span 0–30 Å at 0.01 Å spacing. Zero is the closest recorded plane, not contact. Current is stored in nA and shown in pA.</p>
+          <div id="inventory"></div>
+        </article>
+        <article class="text">
+          <h3>Two ways to explore</h3>
+          <p><b>Embedded preview.</b> Both channels retain all 200 × 200 lateral sites at the 38 calibration heights. The center (10, 10 Å) and corner (2, 2 Å) profiles and field statistics use all 3,001 heights. Other profiles follow the preview planes. No noise is added.</p>
+          <p><b>Full resolution, optional.</b> Download the clean HDF5 file from <a href="https://doi.org/10.5281/zenodo.25105350" target="_blank" rel="noopener noreferrer">Zenodo</a>, then choose <b>Load full HDF5</b>. The original file is verified and read locally. Nothing is uploaded. This is a reader for this exact release only, not for arbitrary HDF5 files.</p>
+          <p id="digest"></p><details><summary>View instrument settings and provenance</summary><div id="attributes"></div></details>
+        </article>
+      </div>
+    </section>
+    <footer>Data: <a href="https://doi.org/10.5281/zenodo.25105350" target="_blank" rel="noopener noreferrer">Dogan et al. (2026) · Zenodo 25105350</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a> · Selected planes, unit conversion and derived statistics. <span>Offline viewer · Plotly.js</span></footer>
+  </div>
+</main>
+<script id="copc" type="application/json">{{DATA}}</script>
+<script>{{PLOTLY}}</script>
+<script>{{READER}}</script>
+<script>{{APP}}</script>
+</body>
+</html>
