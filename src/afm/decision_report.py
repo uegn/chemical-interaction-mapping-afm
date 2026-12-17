@@ -53,9 +53,17 @@ def read_log(method, seed, p, s):
     if (obj["protocol"] != p or obj["decision_protocol"] != s or
             obj["method"] != method or obj["seed"] != seed):
         raise ValueError("Stale trajectory")
-    log = [Reading(**r) for r in obj["readings"]]
+    return validate_log(obj["readings"], s)
+
+
+def validate_log(readings, s):
+    """Check the full matched schedule before scoring a regional experiment."""
+    log = [Reading(**r) for r in readings]
     schedule = [(z, 0.035 if i else 0.135) for z, n in zip(LEVELS, COUNTS) for i in range(n)]*3
     if (len(log) != s["reads"] or [(r.z, r.dwell) for r in log] != schedule
+            or any(r.index != i for i, r in enumerate(log, 1))
+            or not np.allclose([r.seconds for r in log], np.cumsum([r.dwell for r in log]),
+                               atol=1e-8, rtol=0)
             or not np.isclose(log[-1].seconds, s["seconds"], atol=1e-8, rtol=0)
             or len({(r.x, r.y, r.z) for r in log}) != len(log)):
         raise ValueError("Unmatched trajectory")

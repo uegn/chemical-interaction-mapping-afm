@@ -65,7 +65,7 @@ def roi_prior(xy_spec, j):
     return np.sum((w @ cov)*w, axis=1)
 
 
-def select_local(xy_spec, j, observed, power, gap, coefficient):
+def select_local(xy_spec, j, observed, power, gap, coefficient, slots=N_LOCAL):
     """Greedy reduction in uncertainty of two signed differences, not point variance.
 
     Condition on previous samples and scheduled general-purpose points, counting
@@ -79,7 +79,7 @@ def select_local(xy_spec, j, observed, power, gap, coefficient):
     remaining = cdist(choices, observed).min(axis=1) > 1e-6
     choices = choices[remaining]
     out = []
-    for _ in range(N_LOCAL):
+    for _ in range(slots):
         # Conditional covariance, with the ordinary-kriging intercept correction.
         cov = kernel(cdist(observed, observed), length) + np.eye(len(observed))*SIGMA**2/power
         solver = cho_factor(cov)
@@ -105,10 +105,16 @@ def select_local(xy_spec, j, observed, power, gap, coefficient):
     return np.array(out)
 
 
-def acquire(meter, method, probe, p):
-    """Three 100-reading packets. Geometry-only controls differ in XY locations only."""
+def acquire(meter, method, probe, p, *, slots=N_LOCAL, packets=3):
+    """Up to three matched packets. The dose study varies only active XY slots."""
     if method not in ("fixed", "sobol", "targeted", "active"):
         raise ValueError(method)
+    if packets not in (1, 2, 3):
+        raise ValueError("Regional policies support 1 to 3 packets")
+    if slots not in range(N_LOCAL + 1) or (method != "active" and slots != N_LOCAL):
+        raise ValueError("Only active supports a variable dose, from 0 to 4 slots")
+    if slots == 0:
+        method = "fixed"
     policy = Policy("fixed", probe, p)
     xy_spec = tuple(p["xy_A"])
     xy = grid(p)
@@ -119,7 +125,7 @@ def acquire(meter, method, probe, p):
         sobol = [0.5 + 18.9*qmc.Sobol(2, scramble=True, seed=31337+j).random_base2(6)
                  for j in range(len(LEVELS))]
     decisions = []
-    for packet in range(3):
+    for packet in range(packets):
         feedback = method == "active" and packet > 0
         if feedback:
             history = meter.history
@@ -133,16 +139,16 @@ def acquire(meter, method, probe, p):
             if method == "sobol":
                 points = sobol[j][packet*count:(packet+1)*count]
             else:
-                n = count - N_LOCAL if local else count
+                n = count - slots if local else count
                 points = np.array([policy.choose(j) for _ in range(n)])
             if local:
                 if feedback:
                     sel = xyz[:, 2] == z
                     obs = np.vstack((xyz[sel, :2], points))
                     power = max(SIGMA**2, np.var(df[sel], ddof=1) - SIGMA**2)
-                    extra = select_local(xy_spec, j, obs, power, gap, coeff[j])
+                    extra = select_local(xy_spec, j, obs, power, gap, coeff[j], slots)
                 else:
-                    extra = stencil(j)[packet]
+                    extra = stencil(j)[packet, :slots]
                 points = np.vstack((points, extra))
             for i, (x, y) in enumerate(points):
                 meter.measure(x, y, z, 0.035 if i else 0.135)
