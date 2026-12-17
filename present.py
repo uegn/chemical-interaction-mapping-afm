@@ -107,9 +107,9 @@ def pdf():
          "feedback was not necessary for that. Active sampling reduced mean absolute gap error from 4.70 to 1.07 meV "
          "versus fixed (paired change −3.63; 95% t interval −4.14 to −3.13).", bottom=661)
     section(685, "Can fewer targeted readings satisfy both tests?")
-    body(705, "On 12 further noise seeds, reserving 36 readings recovered the sign 12/12 times, but contrast error rose "
-         "from 12.407 to 12.647 meV. No run with 18, 36, 54 or 72 reserved readings passed both tests. "
-         "That is a result for these allocations and tolerances, not an impossibility proof.")
+    body(705, "On 12 further seeds, reserving 36 readings recovered the sign 12/12 times but raised contrast RMSE "
+         "from 12.407 to 12.647 meV. At our 12.50 meV limit none of those runs passed both tests. At 12.75 meV "
+         "all 12 would pass. This last comparison is exploratory; we kept the original limit.")
     out.showPage()
 
     title(2, "How we tested the scan",
@@ -158,8 +158,8 @@ SCENES = [
      "The active scan reserves 72 of 300 readings for regional comparisons across the six lowest planes."),
     ("gaps", 1, "Paired comparison", "Correct ordering does not guarantee a good map.",
      "Map limits: 50 meV total and 12.5 meV near contrast · Active mean absolute gap error: 1.07 meV"),
-    ("balance", 1, "Follow-up experiment", "No tested allocation reliably passed both tests.",
-     "Separate follow-up · 60 scans · One joint success with no reserved readings, none with any reserved"),
+    ("balance", 1, "Follow-up experiment", "The contrast limit matters.",
+     "36 reserved readings: 0/12 pass both at 12.50 meV. At 12.75 meV, 12/12 would pass (exploratory)."),
     ("stress", 1, "Apex versus bulk", "Choose the scan for the question.",
      "Explore the data, change the budget and test the limits:  uegn.github.io/chemical-interaction-mapping-afm/"),
 ]

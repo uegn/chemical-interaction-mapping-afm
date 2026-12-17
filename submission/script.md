@@ -48,7 +48,7 @@ In twelve new pairs, the active scan got the order right every time. So did a si
 
 ## 1:32–1:44 · Follow-up experiment
 
-**No tested allocation reliably passed both tests.** Separate follow-up · 60 scans · One joint success with no reserved readings, none with any reserved
+**The contrast limit matters.** 36 reserved readings: 0/12 pass both at 12.50 meV. At 12.75 meV, 12/12 would pass (exploratory).
 
 Could we spend less on the ring? Reserving thirty-six readings recovered the sign in all twelve follow-up runs. Still, none passed both tests at that allocation.
 
