@@ -131,6 +131,24 @@ do not establish impossibility, an optimal allocation, or transfer to another
 specimen. No multiplicity adjustment was made. The cohorts are not pooled,
 and uncertainty over simulated noise excludes model and specimen uncertainty.
 
+### How much does the 12.5 meV limit matter?
+
+This is an **exploratory re-score after seeing the results**. Keep the original
+50 meV total limit, the flat-map comparison and the same center–ring sign test.
+Change only the near-contrast limit, and check all conditions together in each
+of the 60 [saved trials](../results/balance.json). No scans are added.
+
+| Contrast limit | 0 reserved | 18 | 36 | 54 | 72 |
+|---|---:|---:|---:|---:|---:|
+| **12.50 meV (original)** | 1/12 | 0/12 | 0/12 | 0/12 | 0/12 |
+| 12.75 meV | 1/12 | 5/12 | 12/12 | 0/12 | 0/12 |
+| 13.00 meV | 1/12 | 5/12 | 12/12 | 10/12 | 0/12 |
+| 14.00 meV | 1/12 | 5/12 | 12/12 | 11/12 | 12/12 |
+
+The increase in error is real for these runs. Whether that increase disqualifies
+a map depends on the intended use. The [interactive chart](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision)
+recomputes the counts; these alternatives do not replace the prespecified result.
+
 ## Reproduce
 
 From the repository root, use the [project setup](../README.md) and pinned

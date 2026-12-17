@@ -87,12 +87,13 @@ def benchmark():
     rep = json.loads((RESULTS / "replication.json").read_text(encoding="utf-8"))
     methods = ("raster", "uniform", "fixed", "adaptive")
     groups = {k: primary["groups"]["real/noisy/"+k] for k in methods}
-    study = dict(groups=groups, replication=rep["summary"], targets=primary["protocol"]["targets_meV"])
+    study = dict(groups=groups, replication=rep["summary"], targets=primary["protocol"]["targets_meV"],
+                 flat=primary["controls"]["flat_near_errors"]["real"])
     for name in ("decision", "balance", "robustness", "mismatch"):
         path = RESULTS / (name + ".json")
         entry = json.loads(path.read_text(encoding="utf-8"))
-        if name != "decision":
-            entry.pop("trials", None)  # Only decision plots use the individual points.
+        if name not in ("decision", "balance"):
+            entry.pop("trials", None)
         study[name] = entry
     return study
 

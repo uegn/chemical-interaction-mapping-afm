@@ -104,10 +104,19 @@
       <div id="policyComparison" class="table-wrap"></div>
       <div class="hint" id="decisionResult"></div>
       <div id="balanceResult" hidden>
-        <div class="decision-head"><h3>Can one scan do both jobs?</h3></div>
+        <div class="decision-head"><h3>Can one scan do both jobs?</h3>
+          <label>Contrast limit
+            <select id="balanceLimit" aria-label="Contrast limit for the follow-up only">
+              <option value="12.5">12.50 meV · original</option>
+              <option value="12.75">12.75 meV · what if?</option>
+              <option value="13">13.00 meV · what if?</option>
+              <option value="14">14.00 meV · what if?</option>
+            </select>
+          </label>
+        </div>
         <p id="balanceQuestion"></p>
         <article><div class="decision-chart" id="balancePlot"></div></article>
-        <p class="fine" id="balanceNote"></p>
+        <p class="fine" id="balanceNote" aria-live="polite"></p>
       </div>
       <details open class="notes"><summary>How to read this test</summary>
         <p>The center and 3 Å ring were chosen after seeing the original fixed scan fail on this molecule. We then tested that decision on 12 fresh noise seeds. Other radii, the corners and earlier budgets are sensitivity checks. This is not a new material, an atomic assignment, or independent verification of the energy.</p>

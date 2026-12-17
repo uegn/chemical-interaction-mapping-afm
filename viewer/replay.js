@@ -288,24 +288,35 @@ function drawDecision() {
 }
 function drawBalance(balance) {
   $("balanceResult").hidden=false;
-  const a=balance.protocol.slots.map(k=>balance.summary[k]),n=a[0].n;
+  const limit=+$("balanceLimit").value,{targets,flat}=DATA.study;
+  const original=limit===targets.near_contrast;
+  // Rescore each paired trial, not the average curve. Leave all frozen results intact.
+  const a=balance.protocol.slots.map(k=>{
+    const passing=balance.trials.filter(r=>r.slots===k && r.total<=targets.total &&
+      r.near_contrast<=limit && r.near_contrast<flat);
+    const joint=passing.filter(r=>r.gaps.ring*balance.reference_meV.ring>0).length;
+    return {...balance.summary[k],passed:passing.length,joint};
+  }),n=a[0].n;
   $("balanceQuestion").textContent="Separate test · "+n+" new paired seeds · 3 Å ring · 15 s. We redirected up to "+
     a.at(-1).local_reads+" of 300 readings toward the regional decision without changing the dwell times or heights.";
   const bars=[["Map pass","#648fff",r=>r.passed],["Sign agrees","#ffb000",r=>r.ring.sign_correct],
     ["Both","#dc267f",r=>r.joint]].map(([name,color,get])=>({
       type:"bar",name,x:a.map(r=>String(r.local_reads)),y:a.map(get),marker:{color},text:a.map(get),
       textposition:"outside",textfont:{size:12},cliponaxis:false,
-      customdata:a.map(r=>formatCI(r.joint_exact_95,percent)),
+      customdata:original?a.map(r=>formatCI(r.joint_exact_95,percent)):undefined,
       hovertemplate:"%{x} local readings · "+name+": %{y}/"+n+
-        (name==="Both"?"<br>95% interval: %{customdata}":"")+"<extra></extra>"}));
+        (original && name==="Both"?"<br>95% interval: %{customdata}":"")+"<extra></extra>"}));
   const axes=xyAxes("Readings reserved for regional sampling","Runs");
   Object.assign(axes.xaxis,{type:"category",showgrid:false});
   Object.assign(axes.yaxis,{range:[0,n+2.2],dtick:3});
   plot("balancePlot",bars,{...axes,barmode:"group",showlegend:true,legend:{...legend,y:1.19},
     margin:{l:52,t:55,r:14,b:49}});
-  $("balanceNote").textContent="Both means the same run passed the map test and matched the gap sign. "+
-    "No intermediate allocation did both here. The fixed scan did so in "+a[0].joint+"/"+n+
-    " runs, so a wrong sign is not inevitable. This sweep does not rule out other designs.";
+  const example=a.find(r=>r.local_reads===36);
+  $("balanceNote").textContent=(original?"Original test. ":"Exploratory only. ")+
+    "At "+limit.toFixed(2)+" meV, "+example.joint+"/"+n+
+    " runs with 36 reserved readings got the sign right and passed the map test together. "+
+    (original?"Only one run with no reserved readings did both. Try 12.75 meV to see why the limit matters.":
+    "Only this follow-up chart changes. These are the same scans, not a new validation or a new target.");
 }
 
 function drawPhysics() {

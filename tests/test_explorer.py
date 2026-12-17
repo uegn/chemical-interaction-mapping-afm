@@ -92,9 +92,26 @@ def test_replay_sites_and_signals_match_archived_measurements(data):
 def test_explorer_uses_current_results(data):
     for key in ("decision", "balance", "robustness", "mismatch"):
         result = json.loads((RESULTS / f"{key}.json").read_text(encoding="utf-8"))
-        if key != "decision":
+        if key not in ("decision", "balance"):
             result.pop("trials")
         assert result == data["study"][key]
     metrics = json.loads((RESULTS / "metrics.json").read_text(encoding="utf-8"))
     for method, group in data["study"]["groups"].items():
         assert group == metrics["groups"]["real/noisy/"+method]
+
+
+def test_balance_threshold_sensitivity_uses_joint_trial_outcomes(data):
+    study = data["study"]
+    sweep = study["balance"]
+    for k in sweep["protocol"]["slots"]:
+        rows = [r for r in sweep["trials"] if r["slots"] == k]
+        assert len(rows) == sweep["summary"][str(k)]["n"]
+        for limit in (study["targets"]["near_contrast"], 12.75):
+            passed = [r for r in rows if r["total"] <= study["targets"]["total"]
+                      and r["near_contrast"] <= limit and r["near_contrast"] < study["flat"]]
+            joint = sum(r["gaps"]["ring"]*sweep["reference_meV"]["ring"] > 0 for r in passed)
+            if limit == study["targets"]["near_contrast"]:
+                assert joint == sweep["summary"][str(k)]["joint"]
+                assert len(passed) == sweep["summary"][str(k)]["passed"]
+            elif sweep["summary"][str(k)]["local_reads"] == 36:
+                assert joint == 12

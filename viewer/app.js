@@ -296,6 +296,7 @@ function bind() {
   $("center").onclick=()=>{stop();x=y=100;render();};
   $("corner").onclick=()=>{stop();x=y=20;render();};
   document.querySelectorAll("select").forEach(s=>s.onchange=()=>{
+    if(s.id==="balanceLimit") return drawBalance(DATA.study.balance);
     stop();if(["profileRange","cutRange","volumeRange"].includes(s.id) && +s.value*100<k) setHeight(0);
     render();
   });
