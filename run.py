@@ -6,8 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1",
-                  MPLCONFIGDIR=str(ROOT / "runs/mpl"), MPLBACKEND="Agg")
+os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
 
 
 def main():

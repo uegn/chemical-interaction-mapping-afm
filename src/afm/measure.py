@@ -74,9 +74,10 @@ class Meter:
 
 
 @contextmanager
-def session(path, protocol, scenario, seed):
+def session(path, protocol, scenario, seed, *, instrument_options=None):
+    """Optional plant settings affect TipVoxel only; the policy never sees them."""
     with h5py.File(path, "r") as f, simulator()(path, drift_velocity_a_per_s=tuple(
-            scenario["drift_A_s"])) as sim:
+            scenario["drift_A_s"]), **(instrument_options or {})) as sim:
         # Hold dataset handles for HDF5's chunk cache only; no signal data read.
         handles = [f[key] for key in ("Current", "FrequencyShift")]
         curves = []
