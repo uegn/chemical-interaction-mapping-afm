@@ -1,6 +1,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const views={
+  replay:["What can 300 readings resolve?","In 15 simulated seconds, the fixed scan recovered broad contrast but reversed a smaller energy difference."],
+  decision:["A smaller difference changes the experiment","Can changing where we measure recover the ordering of the center and its surrounding ring?"],
+  physics:["How the microscope becomes an energy map","A quantitative measurement model, with explicit limits on what can be inferred."],
   probe:["One molecule, two signals","Click either map to compare frequency shift and current at the same site. Move the height slider to follow the probe."],
   cut:["A vertical slice through the sample","Choose XZ or YZ, then move the fixed coordinate to scan across the molecule."],
   volume:["Three intersecting slices","Inspect the experimental grid in physical coordinates. Height is distance from the closest plane, not signal strength."],
@@ -8,16 +11,16 @@ const views={
   study:["Can 300 readings recover chemical contrast?","Noisy TipVoxel simulation on CoPc/Au(111). These plots compare reconstructed energy, not the two experimental input channels."],
   source:["Cobalt phthalocyanine on gold","Processed FM-AFM and STM data from Dogan, Zahl, Altman and Schwarz · Zenodo 25105350."]
 };
-const ink="#153849", teal="#00786a", copper="#b64e22", grid="#e4ecef";
+const ink="#e6edf3", teal="#90b0ff", copper="#ffb000", grid="#2a3544";
 const units=["Hz","pA"], names=["Δf","I"], hues=[teal,copper];
-const currentScale=[[0,"#090622"],[.012,"#3e0f70"],[.038,"#782281"],[.09,"#b63679"],
-                    [.19,"#e55064"],[.38,"#fb8861"],[.64,"#fec681"],[1,"#fcfdbf"]];
+const currentScale=[[0,"#111429"],[.012,"#493981"],[.038,"#785ef0"],[.09,"#bc4ca7"],
+                    [.19,"#dc267f"],[.38,"#fe6100"],[.64,"#ffb000"],[1,"#fff0c8"]];
 const fixedRanges=[[DATA.attrs.frequency_shift_min,DATA.attrs.frequency_shift_max],[0,DATA.attrs.current_max*1000]];
 const axis={gridcolor:grid,zeroline:false,tickfont:{size:11},ticks:"outside",ticklen:3,tickcolor:"#93a9b0",automargin:true};
 const config={displaylogo:false,showLink:false,displayModeBar:"hover",scrollZoom:false,
   modeBarButtonsToRemove:["select2d","lasso2d","sendDataToCloud","toggleSpikelines","autoScale2d"],
   toImageButtonOptions:{format:"png",scale:2,filename:"CoPc"}};
-let preview, data, page="probe", x=100, y=100, k=0, timer=0, pending=false;
+let preview, data, page="replay", x=100, y=100, k=0, timer=0, pending=false;
 let webGLAvailable;
 let activeProfiles=[], activePlanes=[], lastXY="", lastK=-1, lastPlaneMode="";
 const fmt=(v,n=5)=>Number(v.toPrecision(n)).toString();
@@ -31,9 +34,11 @@ function notify(message="",error=false) {
 function plot(id,traces,layout={},onClick=null) {
   const el=$(id);
   const settings={autosize:true,hovermode:"closest",font:{family:"Segoe UI,Arial,sans-serif",color:ink,size:12},
-    margin:{l:57,r:25,t:15,b:47},showlegend:false,dragmode:"zoom",paper_bgcolor:"#fff",
-    hoverlabel:{font:{family:"Segoe UI,Arial,sans-serif",size:13}},...layout};
-  const promise=Plotly.react(el,traces,settings,id==="space"?{...config,scrollZoom:true}:config);
+    margin:{l:57,r:25,t:15,b:47},showlegend:false,dragmode:"zoom",paper_bgcolor:"#151b23",plot_bgcolor:"#151b23",
+    hoverlabel:{bgcolor:"#0d1117",bordercolor:"#648fff",font:{family:"Segoe UI,Arial,sans-serif",color:ink,size:13}},...layout};
+  const options={...config,scrollZoom:id==="space"};
+  if(el.classList.contains("spark")) options.displayModeBar=false;
+  const promise=Plotly.react(el,traces,settings,options);
   if (onClick && !el.hasClick) {
     el.on("plotly_click",ev=>{if(ev.points?.length) { stop(); onClick(ev.points[0]); }});
     el.hasClick=true;
@@ -49,7 +54,7 @@ function ring(a,b) {
     marker:{size:12,color:"rgba(15,32,49,.38)",line:{color:"#ffffff",width:2}}};
 }
 function heat(c,values,zAxis,cutAxis) {
-  const spec={type:"heatmap",x:lateral,y:zAxis,z:values,colorscale:c?currentScale:"Viridis",
+  const spec={type:"heatmap",x:lateral,y:zAxis,z:values,colorscale:c?currentScale:ibmScale,
     zsmooth:false,showscale:true,colorbar:{thickness:10,len:.99,x:1.025,xpad:2,tickfont:{size:10},
       nticks:6,tickformat:".3~g",outlinewidth:0,title:{text:units[c],side:"top",font:{size:11}}},
     hovertemplate:cutAxis+" %{x:.1f} Å · "+(zAxis===lateral?"y":"z")+" %{y:.2f} Å<br>"+
@@ -130,7 +135,7 @@ function drawVolume() {
   const xs=every(range200,2,x),ys=every(range200,2,y);
   const levels=every(data.levels.filter(j=>j<=top),data.full?10:1,k);
   const values=data.plane(c,k), xz=data.section(c,true,y,levels), yz=data.section(c,false,x,levels);
-  const spec={type:"surface",colorscale:c?currentScale:"Viridis",cmin:fixedRanges[c][0],cmax:fixedRanges[c][1],
+  const spec={type:"surface",colorscale:c?currentScale:ibmScale,cmin:fixedRanges[c][0],cmax:fixedRanges[c][1],
     lighting:{ambient:1,diffuse:0,specular:0,fresnel:0},colorbar:{title:{text:units[c]},len:.72,thickness:12},
     hovertemplate:"x %{x:.1f} · y %{y:.1f} · z %{z:.2f} Å<br>"+names[c]+" %{customdata:.6g} "+units[c]+"<extra></extra>"};
   function surface(u,v,coords,signal,bar) {
@@ -142,10 +147,10 @@ function drawVolume() {
   const slices=[surface(xs,ys,(i,j)=>[i/10,j/10,distance(k)],(i,j)=>values[j*200+i],true),
     surface(xs,levels,(i,j)=>[i/10,y/10,distance(j)],(i,_,j)=>xz[j][i],false),
     surface(ys,levels,(i,j)=>[x/10,i/10,distance(j)],(i,_,j)=>yz[j][i],false)];
-  const coord=title=>({title:{text:title},showbackground:true,backgroundcolor:"#f3f7f8",gridcolor:"#d7e3e7"});
+  const coord=title=>({title:{text:title},showbackground:true,backgroundcolor:"#151b23",gridcolor:"#364458"});
   plot("space",slices,{margin:{l:6,r:5,t:5,b:10},dragmode:"orbit",scene:{aspectmode:"data",uirevision:"camera",
     xaxis:coord("x (Å)"),yaxis:coord("y (Å)"),zaxis:coord("Relative z (Å)"),
-    camera:{eye:{x:1.45,y:1.5,z:1.0}}}});
+    camera:{eye:{x:1.58,y:1.63,z:1.1}}}});
 }
 const legend={orientation:"h",x:0,y:1.12,font:{size:11}};
 function drawField() {
@@ -164,7 +169,7 @@ function drawField() {
     if(stat==="mean") {
       const lo=curve("Minimum",ch.stats[0]), hi=curve("Maximum",ch.stats[1]);
       lo.line.width=hi.line.width=.7;
-      hi.fill="tonexty";hi.fillcolor=c?"rgba(185,80,29,.13)":"rgba(0,121,107,.13)";
+      hi.fill="tonexty";hi.fillcolor=c?"rgba(255,176,0,.15)":"rgba(100,143,255,.17)";
       traces.push(lo,hi,curve("Mean",ch.stats[2]));
     } else {
       if(stat==="sd") traces.push(curve("Lateral SD",ch.stats[3]));
@@ -178,7 +183,7 @@ function drawField() {
 function drawStudy() {
   const cost=$("cost").value, study=DATA.study;
   const labels={raster:"Settled raster",uniform:"Uniform",fixed:"Fixed physics",adaptive:"Adaptive"};
-  const colors=["#52677b",copper,"#3359bf",teal];
+  const colors=["#bdc8d8",copper,"#648fff","#fb72b5"];
   ["total","near_contrast"].forEach((metric,i)=>{
     const traces=Object.entries(labels).map(([key,name],j)=>{
       const pts=study.groups[key].curve;
@@ -191,8 +196,10 @@ function drawStudy() {
     const target=study.targets[metric];
     const axes=xyAxes(cost==="seconds"?"Simulated seconds":"Readings","RMSE (meV)");
     Object.assign(axes.yaxis,{type:"log",tickmode:"array",tickvals:[10,12.5,20,30,50,75,100],range:[.92,2.09]});
+    Object.assign(axes.xaxis,{tickmode:"array",tickvals:study.groups.fixed.curve.map(p=>p[cost])});
     plot(i?"contrast":"energy",traces,{...axes,showlegend:true,legend,margin:{b:52,l:66,r:18,t:70},
-      shapes:[{type:"line",x0:0,x1:1,xref:"paper",y0:target,y1:target,line:{color:"#a43c72",dash:"dash",width:1.5}}]});
+      shapes:[guide(cost==="seconds"?15:300,"#899ab1"),
+        {type:"line",x0:0,x1:1,xref:"paper",y0:target,y1:target,line:{color:"#bdacff",dash:"dash",width:1.5}}]});
   });
   const r=study.replication.fixed, stop=study.groups.adaptive.online;
   $("findings").innerHTML="<article class='text'><h3>15 simulated seconds · 300 readings</h3>"+
@@ -240,12 +247,15 @@ function render() {
     $("sourceBadge").textContent=data.full?"Full · 3,001 heights":"Preview · 38 heights";
     $("open").textContent=data.full?"Use preview":"Load full HDF5";
     try {
-      ({probe:drawProbe,cut:drawCuts,volume:drawVolume,field:drawField,study:drawStudy,source:drawSource})[page]();
+      ({replay:drawReplay,decision:drawDecision,physics:drawPhysics,probe:drawProbe,cut:drawCuts,
+        volume:drawVolume,field:drawField,study:drawStudy,source:drawSource})[page]();
+      syncLocation();
     } catch(err){notify("Viewer error: "+err.message,true);console.error(err);}
   });
 }
 function stop() {
   clearInterval(timer);timer=0;
+  $("runReplay").textContent="▶"; $("runReplay").setAttribute("aria-label","Play scan replay");
   $("play").textContent="▶"; $("play").setAttribute("aria-label","Play height sweep");
 }
 function navigate(key) {
@@ -257,7 +267,8 @@ function navigate(key) {
   for(const view of document.querySelectorAll(".view"))view.hidden=view.id!==key;
   $("selection").hidden=!["probe","cut","volume"].includes(key);
   $("play").hidden=key!=="probe";
-  $("reset").hidden=key==="source";
+  $("reset").hidden=["source","physics"].includes(key);
+  $("open").hidden=$("sourceBadge").hidden=!["source","probe","cut","volume","field"].includes(key);
   [$("title").textContent,$("subtitle").textContent]=views[key];
   if(key==="probe") lastK=-1;
   render();
@@ -271,6 +282,7 @@ function saveProfile() {
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function bind() {
+  bindReplay();
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.page));
   $("height").oninput=ev=>{stop();setHeight(data.levels[ev.target.value]);render();};
   for(const id of ["x","y","z"]) $(id).onchange=ev=>{
@@ -302,6 +314,7 @@ function bind() {
   $("reset").onclick=()=>{
     stop();x=y=100;k=0;lastXY="";lastK=-1;
     document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
+    resetReplay();
     for(const chart of document.querySelectorAll(".view .js-plotly-plot")){
       Plotly.purge(chart);chart.hasClick=false;
     }
@@ -329,9 +342,11 @@ function bind() {
 async function init() {
   if(!window.Plotly)throw Error("Plotly could not start. Download the HTML file and open it in a browser.");
   if(!window.DecompressionStream)throw Error("Please use a current version of Chrome, Edge, Firefox or Safari.");
-  const channels=await Promise.all(DATA.channels.map(c=>unpack(c.planes)));
+  const [channels]=await Promise.all([Promise.all(DATA.channels.map(c=>unpack(c.planes))),prepareReplay()]);
   for(const channel of DATA.channels) delete channel.planes;
   data=preview=new Preview(channels);
-  bind();notify();$("app").hidden=false;navigate("probe");
+  bind();notify();$("app").hidden=false;
+  const initial=new URLSearchParams(location.search).get("view");
+  navigate(Object.hasOwn(views,initial)?initial:"replay");
 }
 init().catch(err=>notify(err.message,true));

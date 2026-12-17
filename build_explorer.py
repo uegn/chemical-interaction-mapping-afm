@@ -1,15 +1,21 @@
 """Build the offline Plotly handout. No notebook execution, web server or CDN."""
+import argparse
 import base64
 import gzip
 import hashlib
 from importlib.metadata import distribution
 import json
+import os
+
+# Keep hundreds of small kriging solves inexpensive and reproducible.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import h5py
 import numpy as np
 from plotly.offline import get_plotlyjs
 
 from src.afm.setup import REAL, RESULTS, ROOT, SHA
+from viewer.replay import replay
 
 TEMPLATES = ROOT / "viewer"
 OUTPUT = ROOT / "submission" / "CoPc_Explorer.html"
@@ -81,12 +87,20 @@ def benchmark():
     rep = json.loads((RESULTS / "replication.json").read_text(encoding="utf-8"))
     methods = ("raster", "uniform", "fixed", "adaptive")
     groups = {k: primary["groups"]["real/noisy/"+k] for k in methods}
-    return dict(groups=groups, replication=rep["summary"], targets=primary["protocol"]["targets_meV"])
+    study = dict(groups=groups, replication=rep["summary"], targets=primary["protocol"]["targets_meV"])
+    for name in ("decision", "balance", "robustness", "mismatch"):
+        path = RESULTS / (name + ".json")
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        if name != "decision":
+            entry.pop("trials", None)  # Only decision plots use the individual points.
+        study[name] = entry
+    return study
 
 
-def build():
+def build(*, refresh=False):
     payload = dataset()
     payload["study"] = benchmark()
+    payload["replay"] = replay(payload["study"], refresh=refresh)
     html = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     bundle = get_plotlyjs()
     license_text = distribution("plotly").read_text("licenses/LICENSE.txt")
@@ -95,6 +109,7 @@ def build():
     for token, content in {
         "STYLES": (TEMPLATES / "style.css").read_text(encoding="utf-8"),
         "READER": (TEMPLATES / "reader.js").read_text(encoding="utf-8"),
+        "REPLAY": (TEMPLATES / "replay.js").read_text(encoding="utf-8"),
         "APP": (TEMPLATES / "app.js").read_text(encoding="utf-8"),
         "PLOTLY": "/*\n"+license_text+"\n*/\n"+bundle,
         "DATA": json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c"),
@@ -106,4 +121,7 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-observations", action="store_true",
+                        help="regenerate the curated replay input from the six primary fixed scan logs")
+    build(refresh=parser.parse_args().refresh_observations)

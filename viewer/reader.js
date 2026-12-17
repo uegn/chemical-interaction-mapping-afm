@@ -15,10 +15,14 @@ function unshuffle(b) {
   return new Float32Array(words.buffer);
 }
 
-async function unpack(text) {
+async function inflate(text) {
   const packed=Uint8Array.from(atob(text), c=>c.charCodeAt(0));
   const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function unpack(text) {
+  const bytes=await inflate(text);
   if (bytes.length!==DATA.heights.length*200*200*4) throw Error("The embedded stack is incomplete.");
   return unshuffle(bytes);
 }
