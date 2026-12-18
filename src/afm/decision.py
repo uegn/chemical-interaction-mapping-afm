@@ -65,7 +65,7 @@ def roi_prior(xy_spec, j):
     return np.sum((w @ cov)*w, axis=1)
 
 
-def select_local(xy_spec, j, observed, power, gap, coefficient, slots=N_LOCAL):
+def select_local(xy_spec, j, observed, power, gap, coefficient, slots=N_LOCAL, *, trace=None):
     """Greedy reduction in uncertainty of two signed differences, not point variance.
 
     Condition on previous samples and scheduled general-purpose points, counting
@@ -98,7 +98,12 @@ def select_local(xy_spec, j, observed, power, gap, coefficient, slots=N_LOCAL):
         scale = coefficient**2 * power
         gain = scale * cross**2 / source_var
         risk = gap**2 + scale*np.maximum(diff_var, 0.) + 1e-12
-        best = np.argmax(np.sum(gain / risk[:, None], axis=0))
+        score = np.sum(gain / risk[:, None], axis=0)
+        best = np.argmax(score)
+        if trace is not None:
+            # Optional, read-only explanation of the existing greedy choice. No
+            # additional observation is made between choices in the same batch.
+            trace.append((choices.copy(), score.copy(), int(best)))
         out.append(choices[best])
         observed = np.vstack((observed, choices[best]))
         choices = np.delete(choices, best, axis=0)
