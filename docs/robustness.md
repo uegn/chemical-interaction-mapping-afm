@@ -35,6 +35,29 @@ This tests our sparse adaptation, not the published experiment. [Wang et al., AC
 
 ## Which part belongs to the apex?
 
+For a concrete physical example, [Zahl et al., AVS 2026, SS-MoA-14](https://www.avsconferences.org/AVS2026/Sessions/Schedule/89742)
+distinguish four contributions for a **CO-terminated tip over CoPc on Ag(111)**.
+We use that model to explain a limitation, not to assign a termination to
+this Au(111) dataset or claim we reproduced their correction.
+
+| Force contribution in that model | What subtracting a corner reference can do |
+|:--|:--|
+| F₁ · metal tip–substrate | Remove a part common to all sites; a lateral slope remains. |
+| F₂ · CO–substrate | Remove the common part even though it acts on the termination. |
+| F₃ · CO–molecule | Retain a local interaction relative to the corners, not an absolute value. |
+| F₄ · metal tip–molecule | Retain spatial variation that can be mistaken for F₃. |
+
+We operate on **energies**, not on four separately observed forces.
+At each height the bulk proxy is the mean U in the corner pixels, where
+both absolute coordinate offsets from (9.95, 9.95) Å are at least 7.5 Å.
+The apex proxy is U minus that mean. It is a **corner-referenced residual**.
+Adding any field to one component and subtracting it from the other leaves
+the total unchanged. The center–annulus difference cancels a common offset,
+but not a structured background. Without independent information about the
+tip or substrate, the residual does not uniquely determine F₃.
+
+### A controlled change of component definition
+
 The [uniform synthetic](../src/afm/reference.py) has a constant lateral background. The [structured synthetic](../run_robustness.py) adds a tilted background and a broad, off-center attractive term to asymmetric local features. Both use a finite-amplitude forward calculation independent of the inversion. The broad term (−100 meV peak, 2.85 Å decay) represents possible metal–molecule coupling, motivated by the distinct force contributions in [AVS SS-MoA-14](https://www.avsconferences.org/AVS2026/Sessions/Schedule/89742), not a fit to gold.
 
 Mean **apex / bulk** RMSE in meV, six noisy runs at 15 s:

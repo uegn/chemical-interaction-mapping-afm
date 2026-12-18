@@ -241,18 +241,19 @@ Get-FileHash (Join-Path $env:AFM_DATA "CoPc_Current_FrequencyShift_clean.h5") -A
 & $py scan.py
 & $py scan.py --method adaptive --seconds 45 --heights 0 1 2 4 8
 
-# Full primary benchmark and replication, followed by the four supplementary studies:
+# Full primary benchmark, replication and supplementary studies:
 & $py run.py all --workers 6
 & $py run_decision.py --workers 5
+& $py run_evidence.py  # offline, after decision logs exist
 & $py run_balance.py --workers 5
 & $py run_mismatch.py --workers 3
 & $py run_robustness.py --workers 3
 
-# Figures, two-page PDF and completely offline HTML:
-& $py present.py
+# Figures, two-page PDF, silent two-minute cut and completely offline HTML:
+& $py present.py --voice-ready
 & $py build_explorer.py --refresh-observations
 
-# Optional: reproduce the narration and MP4 on Windows with Microsoft Zira installed.
+# Optional: reproduce the original narrated film on Windows with Microsoft Zira installed.
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\submission\voice.ps1
 & $py present.py --reuse --video
 ```
@@ -261,7 +262,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\submission\voice
 
 [Benchmark runner](../run.py): `prepare` verifies inputs, times steps and builds synthetic and dense references; `acquire` records all primary trajectories; `analyse` scores saved prefixes and redraws the figures; `replicate` runs the separate paired study. `all` runs these in order. Use `--resume` only for unchanged code, inputs and protocol. For development only, use `acquire --dev --methods fixed adaptive` then `analyse --dev` after preparation. Each worker owns its simulator; BLAS runs single-threaded. Budget several hundred MB of scratch space. Machine timings and media metadata can differ between builds.
 
-The [regional controls](decision.md) use 48 comparison sessions and 60 follow-up sessions. The [reconstruction checks](robustness.md) reuse primary logs plus seven new structured-synthetic scans. [Presentation code](../present.py) uses the saved primary and decision logs to regenerate the animations and supplementary figures; `--reuse` skips Plotly rendering and requires the corresponding images. [The explorer exporter](../build_explorer.py) without flags uses the included [metered observations](../viewer/fixed_scan.csv.gz), published results and original CoPc file. It does not need a fresh acquisition. Install [notebook extras](../requirements-notebook.txt) only to run the [Jupyter explorer](../CoPc_Explorer.ipynb).
+The [regional controls](decision.md) use 48 comparison sessions and 60 follow-up sessions. The [reconstruction checks](robustness.md) reuse primary logs plus seven new structured-synthetic scans. [The offline evidence audit](../run_evidence.py) replays the feedback choices, builds three site spectra and rescores masks on both grids without additional readings. [Presentation code](../present.py) uses the saved primary and decision logs to regenerate the animations and supplementary figures; `--reuse` skips Plotly rendering and requires the corresponding images and scratch frames. The [silent recording cut](../submission/voice-ready.mp4) follows the nine cues in the [recording copy](../submission/recording-copy.txt); it does not replace the narrated film. [The explorer exporter](../build_explorer.py) without flags uses the included [metered observations](../viewer/fixed_scan.csv.gz), published results and original CoPc file. It does not need a fresh acquisition. Install [notebook extras](../requirements-notebook.txt) only to run the [Jupyter explorer](../CoPc_Explorer.ipynb).
 
 ## Sources, sharing and open questions
 

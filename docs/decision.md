@@ -4,8 +4,9 @@
 test on 12/12 new noise draws but reversed the center–ring ordering on all 12.
 Moving 72 of the 300 readings toward regional decisions recovered the ordering on
 12/12, **but passed the map test on 0/12**. A fixed geometric stencil also
-recovered the sign. Feedback reduced the observed magnitude error; these trials
-do not show that feedback was necessary to get the sign right.
+recovered the sign at 15 s. The distinction emerged earlier: at the secondary
+10 s checkpoint, the active design matched the sign 10/12 times versus 0/12
+for the stencil. This is a comparison of noise runs on one molecule.
 
 ## What the test measures
 
@@ -86,10 +87,69 @@ that height. This favors uncertain, small differences. It is a design
 heuristic, **not** a calibrated probability of correct ordering. No dense
 values or scores enter site selection or estimation.
 
-### Secondary checks
+### When does feedback help?
 
-- At 5 / 10 / 15 s, active got the sign right on 0 / 10 / 12 runs; the
-  geometric stencil on 0 / 0 / 12. These are prefixes of the same trajectories.
+These are **prespecified secondary checkpoints of the same paired scans**,
+not additional experiments or a test of an online stopping rule. The last
+column is the prespecified 15 s regional endpoint.
+
+| Design | Sign at 5 s (100) | Sign at 10 s (200) | Mean ΔU at 10 s | MAE at 10 s | Sign at 15 s (300) |
+|:--|--:|--:|--:|--:|--:|
+| Fixed | 0/12 | 0/12 | −5.02 meV | 8.42 meV | 0/12 |
+| Scrambled Sobol | 3/12 | 0/12 | −3.87 meV | 7.27 meV | 0/12 |
+| Geometric stencil | 0/12 | 0/12 | −2.26 meV | 5.66 meV | 12/12 |
+| Active | 0/12 | **10/12** | +1.20 meV | 2.21 meV | 12/12 |
+
+The two regional designs share the first 100 readings. At 200 their site
+choices differ, and neither passes the whole-map test. The exact two-sided
+95% interval for 10/12 is **51.6–97.9%**. It describes variation under the
+assumed noise model, not the probability of a true chemical ordering.
+There is no claim of a guaranteed 5 s saving or a unique best stopping time.
+
+[Replay one plan](https://uegn.github.io/chemical-interaction-mapping-afm/?view=feedback) · [Inspect the 10 s trials](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10)
+
+**Audit of all 576 feedback choices.** For each active run we recomputed the
+two plans from the first 100 or 200 readings alone, generating general coverage
+sites with the fixed policy. Only after ranking candidates did we compare the
+result to the later commands. All 12 runs × 2 plans × 6 heights × 4 choices
+agreed to 10⁻¹⁰ Å. The [audit](../run_evidence.py) checks the archived
+coordinate hashes and intermediate gaps too. The [replay data](../results/evidence.json)
+retain candidate coordinates and priorities for seed 2001. The displayed
+priorities are relative to the best remaining candidate in each step; they
+cannot be compared as absolute gains between steps.
+
+### Post hoc grid and centering checks
+
+Using the same logs and inversion, we reevaluated both predicted and dense
+potentials on the stored 0.1 Å grid as well as the 0.3 Å scoring grid. No
+controller saw these results. The additional pixels are **not** independent
+measurements or noise draws.
+
+| Centered masks, z = 0 Å | Dense ΔU | Contribution above 5 Å | Active sign at 10 s | Active sign at 15 s |
+|:--|--:|--:|--:|--:|
+| Scoring grid, 0.3 Å | +3.406 meV | +1.374 meV | 10/12 | 12/12 |
+| Stored grid, 0.1 Å | +2.478 meV | +0.419 meV | 10/12 | 12/12 |
+
+The contribution above 5 Å is the difference between integration cutoffs
+of 30 and 5 Å **at the same observation height**, not the potential at 5 Å.
+Weak lateral variations in the tail matter. These processed data do not tell
+us how much of that variation comes from the specimen versus preprocessing.
+
+We also shifted the disk and annulus together by ±0.1, ±0.3 or ±0.5 Å
+along one axis at a time. For the four 0.3 Å shifts on the scoring grid, the
+reference spans +1.92 to +6.18 meV, and 15 s active agreement remains 12/12.
+With a [−0.5 Å x shift](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics&offset=10),
+the reference is −0.13 meV on the scoring grid but +0.44 meV on the stored
+grid. Active agrees 1/12 versus 11/12, respectively. A sign close to zero
+is a fragile target. Moving masks tests the region definition, **not drift**.
+
+The [spectroscopy view](https://uegn.github.io/chemical-interaction-mapping-afm/?view=spectra) asks a different question:
+at z = 0, U(10, 10) − U(12, 10) = **−12.85 meV** in the dense inversion.
+Those two pixels are not the disk and annulus means. We do not interpret
+either contrast as an adsorption energy or a bond assignment.
+
+### Other secondary checks
+
 - Changing the outer radius to 2.5 Å gave active 12/12, but 3.5 Å gave 7/12.
   All methods recovered the much larger center–corners sign (−84.043 meV).
   Active's center–corners MAE was **9.908** versus **2.410** for fixed.
@@ -156,11 +216,12 @@ external inputs. The runners verify the dataset hash and simulator checkout.
 
 ```sh
 python run_decision.py --workers 5
+python run_evidence.py  # post hoc, reads the 48 saved logs and original HDF5
 python run_balance.py --workers 5
-python -m pytest tests/test_decision.py -q
+python -m pytest tests/test_decision.py tests/test_explorer.py -q
 ```
 
-Both runners accept `--stage acquire` to generate the ignored per-session
+The decision and balance runners accept `--stage acquire` to generate the ignored per-session
 logs and `--stage score` to validate and score existing matching logs offline.
 The [regional results](../results/decision.json) and [sweep results](../results/balance.json)
 include trial-level gaps, map errors, coordinate hashes, protocol copies and

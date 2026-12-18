@@ -1,5 +1,6 @@
-"""Produce the juror figures, two-page report and optional narrated film."""
+"""Produce the juror figures, two-page report, silent recording cut and optional narrated film."""
 import argparse
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -15,6 +16,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from afm.figures import animations, read, supplementary
+from afm.story import render_story
 from afm.setup import RESULTS, ROOT, RUNS
 
 SUB = ROOT / "submission"
@@ -84,44 +86,50 @@ def pdf():
         label(pad, y, words, 13.2, BLUE, True)
 
     title(1, "What can 300 readings resolve?",
-          "A sparse scan can recover a molecule’s energy map but reverse a local energy difference.")
-    body(117, "The input is a pair of processed image stacks, not a topograph: AFM frequency shift and STM current "
-         "over cobalt phthalocyanine on gold. We use only the frequency channel and the simulated tracker’s phase "
-         "to infer tip–sample energy U. The dense inversion tests sampling, not the true energy.", bottom=155)
+          "A sparse FM-AFM scan can pass a whole-map test yet reverse a local energy difference.")
+    body(117, "For cobalt phthalocyanine on Au(111), we infer the tip–sample interaction potential U from frequency "
+         "shifts, not the STM current. The reference is the dense inversion of the processed experimental stack. "
+         "It tests sparse acquisition, not the true interaction energy.", bottom=155)
     panel("decision", 160)
-    section(445, "Two questions, the same 15 simulated seconds")
-    body(465, "At the closest plane, is the center (radius ≤ 1 Å) higher in energy than the ring (1–3 Å)? "
-         "The dense estimate says yes. With the same heights, dwell times and estimator, we changed only the XY sites. "
-         "The active scan reserved 72 of 300 readings to reduce uncertainty in regional comparisons.", bottom=502)
-    for i, row in enumerate([
-            ("Design", "Center − ring", "Sign right", "Contrast RMSE", "Map passes"),
-            *[(label_, f"{s['ring']['mean']:+.2f} meV", f"{s['ring']['sign_correct']}/12",
-               f"{s['near_contrast']:.3f} meV", f"{s['passed']}/12")
-              for label_, s in zip(("Fixed", "Space-filling", "Geometric", "Active"),
-                                   (read("decision")["summary"][m] for m in ("fixed", "sobol", "targeted", "active")), strict=True)]]):
-        y = 523+i*19
+    section(443, "When does closed-loop sampling help?")
+    label(right,443,"Replay the selection",9.7,BLUE,True,True,SITE+"?view=feedback")
+    body(463, "At closest approach, compare the central disk (radius ≤ 1 Å) to the surrounding annulus (1–3 Å). "
+         "Each design uses the same heights, dwell times and estimator. Geometric and active scans reserve 72 readings. "
+         "After a common first batch, only active uses measured signals to plan the next two batches.", bottom=501)
+    d = read("decision")
+    headers = ("Design", "Sign at 10 s", "Sign at 15 s", "ΔU at 15 s", "Contrast RMSE", "Map passes")
+    rows = []
+    for name,m in zip(("Fixed","Space-filling","Geometric","Active"),("fixed","sobol","targeted","active")):
+        s = d["summary"][m]
+        rows.append((name, f"{d['intermediate'][m]['10']['ring']['sign_correct']}/12",
+                     f"{s['ring']['sign_correct']}/12", f"{s['ring']['mean']:+.2f} meV",
+                     f"{s['near_contrast']:.3f} meV", f"{s['passed']}/12"))
+    for i,row in enumerate([headers,*rows]):
+        y = 521+i*19
         line(y-13)
-        for j, (x, txt) in enumerate(zip((pad, 241, 333, 466, right), row)):
-            label(x, y, txt, 10, MUTED if not i else INK, not i or not j, j > 0)
-    body(624, "Means over 12 paired noise runs on this volume. The geometric pattern also got the sign right; "
-         "feedback was not necessary for that. Active sampling reduced mean absolute gap error from 4.70 to 1.07 meV "
-         "versus fixed (paired change −3.63; 95% t interval −4.14 to −3.13).", bottom=661)
-    section(685, "Can fewer targeted readings satisfy both tests?")
-    body(705, "On 12 further seeds, reserving 36 readings recovered the sign 12/12 times but raised contrast RMSE "
-         "from 12.407 to 12.647 meV. At our 12.50 meV limit none of those runs passed both tests. At 12.75 meV "
-         "all 12 would pass. This last comparison is exploratory; we kept the original limit.")
+        for j,(x,txt) in enumerate(zip((pad,201,285,369,480,right),row)):
+            label(x,y,txt,9.6, MUTED if not i else INK, not i or not j or i==4, j>0)
+    body(621, "Twelve paired noise runs. The 10 s (200-reading) comparison is secondary. At 15 s, both regional "
+         "designs matched the sign but missed the map target. Active reduced mean absolute gap error from 4.70 "
+         "to 1.07 meV versus fixed (paired change −3.63; 95% t interval −4.14 to −3.13).", bottom=658)
+    section(679, "The sign is more stable than the magnitude")
+    label(right,679,"Inspect the grids",9.7,BLUE,True,True,SITE+"?view=physics")
+    body(700, "Changing the lateral evaluation grid from 0.3 to 0.1 Å changed the centered dense gap from +3.41 to "
+         "+2.48 meV, preserving active sign agreement at 10 and 15 s. But enlarging the annulus to 3.5 Å on the "
+         "scoring grid reduced 15 s agreement to 7/12. These are geometric masks, not atom assignments.")
     out.showPage()
 
     title(2, "How we tested the scan",
-          "The fixed design is the better choice here for a map. Use regional sampling for a local comparison.")
-    section(123, "Measure the transient, then estimate the settled frequency")
-    body(143, "Each unmodified TipVoxel session starts once. We discard the free reading and charge every dwell: "
-         "135 ms at the first point per height, 35 ms thereafter. Three passes at 15 heights give 300 readings. "
-         "A linearized phase-locked loop corrects the short dwells. A Gaussian process maps six low planes; "
-         "higher planes share a background with regularized lateral contrast.", bottom=192)
-    body(209, "Sader–Jarvis integration uses k = 2080 N/m, resonance 28,520 Hz and amplitude 40 pm. Height is relative "
-         "to the closest plane. We truncate at 30 Å. Each reading has independent file-based noise plus assumed "
-         "2 mrad phase noise. If shorter dwells instead increase noise, fixed passed 0/2 tests at 15 s.", bottom=245)
+          "Use the fixed design for whole-map accuracy. Use regional sampling to resolve this local ordering.")
+    section(123, "From Δf(z) spectroscopy to the interaction potential")
+    label(right,123,"Compare three sites",9.7,BLUE,True,True,SITE+"?view=spectra")
+    body(143, "Each TipVoxel scan starts once. We discard the free reading and charge 135 ms per first site at a new "
+         "height, then 35 ms per lateral site. Three passes at 15 heights give 300 readings. A linearized phase-locked "
+         "loop estimates equilibrium Δf from drive and phase. Gaussian processes fit six low planes. Above these, "
+         "the background is pooled and lateral contrast is regularized.", bottom=192)
+    body(209, "Sader–Jarvis inversion uses k = 2080 N/m, resonance 28,520 Hz and amplitude 40 pm. Height is relative "
+         "to the closest plane, with a cutoff at 30 Å. We use independent file-based noise and assume 2 mrad "
+         "phase noise. Under an alternative dwell-dependent noise model, fixed passed 0/2 trials at 15 s.", bottom=245)
     section(271, "Map accuracy at equal cost")
     body(291, "Our limits: ≤ 50 meV total RMSE at 0, 1, 2, 4 and 8 Å, and ≤ 12.5 meV contrast RMSE at 0, 1 and 2 Å, "
          "also beating a flat map. We pool equally across planes and pixels, subtracting each plane mean for "
@@ -131,10 +139,12 @@ def pdf():
          "in six runs. Adaptive height allocation passed at 15 s but failed 6/6 times at its own 25 s stop.", bottom=382)
     body(401, "Fixed passed 24/24 fresh noise runs at 15 s (exact 95% interval 85.8–100%). Nominal 95% pointwise "
          "intervals for total U covered 93.9–97.3% of reference pixels by height on average. Full widths were "
-         "48–102 meV. Neither these intervals nor the repeat scans establish transfer to a new tip or molecule.", bottom=437)
-    panel("stress", 452)
-    body(688, "We subtract corner energy as a bulk proxy. Independent synthetic tests compare this with tilted and "
-         "spatially varying long-range backgrounds. No unique apex split follows from the real data.", size=10.2, lead=13, bottom=708)
+         "48–102 meV. Neither these intervals nor repeat scans establish transfer to a new tip or molecule.", bottom=437)
+    panel("stress", 449)
+    body(683, "A corner reference removes a common offset. The residual can include metal–molecule coupling "
+         "as well as the terminal interaction. The synthetic test above changes that assignment without changing the data.",
+         size=10.1, lead=13, bottom=707)
+
     body(723, "Dogan, Zahl, Altman & Schwarz (2026), Zenodo 25105350, CC BY-NC 4.0 (adapted). TipVoxel 1.1, 7e78275. "
          "Sader & Jarvis (2004), doi:10.1063/1.1667267. Wang et al. (2024), doi:10.1021/acsnano.3c11219. Built with OpenAI Codex.",
          size=8.6, lead=11, color=MUTED)
@@ -165,8 +175,8 @@ SCENES = [
 ]
 
 
-def slide(i, frame):
-    key, count, chapter, takeaway, note = SCENES[i]
+def slide(i, frame, scene=None):
+    key, count, chapter, takeaway, note = scene or SCENES[i]
     src = RUNS/f"{key}-1-{frame:02}.png" if count > 1 else RESULTS/f"{key}_dark.png"
     screen = Image.new("RGB", (1600, 900), "#0d1117")
     with Image.open(src) as plot:
@@ -189,13 +199,63 @@ def slide(i, frame):
     drawer.line((76, 756, 76+1448*(i+1)/len(SCENES), 756), fill="#648fff", width=4)
     caption(76, 803, takeaway, BOLD, 36, "#f0f6fc")
     caption(76, 854, note, REGULAR, 24, "#adbacc")
-    name = f"film-{i:02}-{frame:02}.png"
+    name = f"film-{i:02}-{key}-{frame:02}.png"
     screen.save(RUNS/name)
     return name
 
 
 def stamp(t):
     return f"{int(t)//60}:{int(t)%60:02}"
+
+
+
+def voice_ready():
+    """Cut silent video to the nine recording cues. No microphone or speech service."""
+    import imageio_ffmpeg
+
+    # Each shot contains the source series, dwell per frame and two caption lines.
+    chapters = [
+        [("decision", [4], "Beyond the Raster", "Can a good map reverse a local energy difference?",
+          "CoPc on Au(111)   /   Three estimates of the interaction potential at closest approach"),
+         ("signals", [2.5]+[.4]*14+[1.9], "Constant-height images", SCENES[0][3], SCENES[0][4])],
+        [("spectra", [6.5], "Site-resolved spectroscopy", "Two signals in the file. Force and energy inferred from Δf.",
+          "A pixel is not a regional mean. The two measured channels follow different height dependences."),
+         ("dynamics", [6.5], *SCENES[1][2:])],
+        [("packet", [1.5]+[.55]*18+[2.6], "Acquisition", "Allow 135 ms at a new height, then 35 ms per lateral site.",
+          "The controller estimates equilibrium Δf from the end-of-dwell drive and phase. Three passes, 15 heights each.")],
+        [("cost", [13], *SCENES[3][2:])],
+        [("decision", [2.5, 3.5, 7], "A local question", "Fixed puts the center below the annulus. The reference puts it above.",
+          "Difference of means at z = 0 Å   /   Central disk: r ≤ 1 Å   /   Annulus: 1 < r ≤ 3 Å   /   No atom assignment")],
+        [("feedback", [1.8,1.5,1.5,1.7]*2, "Closed-loop sampling", "The next sites depend on the previous batch of readings.",
+          "Same heights, dwell times and estimator. Of 72 reserved readings, 24 are preplanned and 48 use feedback.")],
+        [("timing", [12], "Paired comparison", "Feedback helped at 10 s. At 15 s, geometry caught up.",
+          "At 15 s both regional designs matched the sign 12/12 but passed the whole-map test 0/12 times.")],
+        [("balance", [12], *SCENES[7][2:])],
+        [("stress", [16], "Apex versus bulk", "A corner reference does not isolate the last atom.",
+          "Choose the scan for the question.   /   Explore: uegn.github.io/chemical-interaction-mapping-afm/")],
+    ]
+    script = (SUB/"recording-copy.txt").read_text(encoding="utf-8")
+    cues = re.findall(r"^(\d\d)\s+(\d:\d\d)–(\d:\d\d)$", script, re.MULTILINE)
+    cuts, elapsed = [], 0
+    for i, ((number, start, end), shots) in enumerate(zip(cues, chapters, strict=True)):
+        if int(number) != i+1 or start != stamp(elapsed):
+            raise ValueError("Check start of chapter "+number)
+        for key, times, title, takeaway, note in shots:
+            scene = key, len(times), title, takeaway, note
+            for j, duration in enumerate(times):
+                cuts.extend(["file "+slide(i, j, scene), f"duration {duration:.6f}"])
+            elapsed += round(sum(times), 6)
+        if elapsed != round(elapsed) or stamp(elapsed) != end:
+            raise ValueError("Check end of chapter "+number)
+    if elapsed != 120:
+        raise ValueError("The recording cut must last two minutes")
+    playlist = RUNS/"voice-ready-cuts.txt"
+    playlist.write_text("\n".join(cuts+[cuts[-2]])+"\n", encoding="ascii")
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
+                    "-y", "-f", "concat", "-i", str(playlist), "-an",
+                    "-vf", "fps=20,format=yuv420p", "-c:v", "libx264", "-threads", "4",
+                    "-crf", "17", "-preset", "veryfast", "-movflags", "+faststart",
+                    "-t", str(elapsed), str(SUB/"voice-ready.mp4")], check=True)
 
 
 def video():
@@ -251,11 +311,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reuse", action="store_true", help="Reuse existing figures and scratch PNG frames")
     parser.add_argument("--video", action="store_true", help="Also render the film from submission/voice.ps1 WAVs")
+    parser.add_argument("--voice-ready", action="store_true", help="Also render the silent, timed recording cut")
     opts = parser.parse_args()
     RUNS.mkdir(exist_ok=True)
     if not opts.reuse:
         supplementary()
         animations()
+        render_story()
     pdf()
+    if opts.voice_ready:
+        voice_ready()
     if opts.video:
         video()

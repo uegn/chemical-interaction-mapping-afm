@@ -4,21 +4,22 @@
 
 **[Replay the scan](https://uegn.github.io/chemical-interaction-mapping-afm/)** · [Watch 2 minutes](https://uegn.github.io/chemical-interaction-mapping-afm/overview.mp4) · [Read the two-page report](https://uegn.github.io/chemical-interaction-mapping-afm/summary.pdf) · [Reproduce](#reproduce)
 
-In **15 simulated seconds**, a fixed AFM scan recovered the broad pattern of tip–sample interaction energy over a molecule on gold.
-But it put the center **below** the surrounding ring in energy. The dense reconstruction puts it **above**.
-Moving some of the same 300 readings closer to the center recovered the ordering at the cost of a less accurate map.
+**Can a scan pass a whole-map test and still get a local energy difference backwards?**
+
+Yes. In 15 simulated seconds, a fixed scan of cobalt phthalocyanine (CoPc) on Au(111) passed our map test in **12/12** paired trials. Yet it placed the center *below* the surrounding ring in energy every time. The dense frequency-shift inversion puts it *above*.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/decision_dark.gif">
   <img src="results/decision.gif" alt="Energy contrast at 5, 10 and 15 seconds. The fixed and active estimates use the same budget. The dense center-minus-ring difference is +3.41 meV; at 15 seconds the fixed mean is −1.30 and the active mean is +2.34 meV.">
 </picture>
 
-Dots mark the sites sampled at the closest height. The two circles mark the center and ring. Each frame uses only readings available at that time. [Compare all four designs](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision) or [see the final frame](results/decision.png).
+Dots mark sampled sites at the closest height. The circles define the central disk and surrounding annulus. Maps show one noise run; the numbers below them are means across 12 runs on this molecule. [See the final frame](results/decision.png).
+
+**Where feedback helped:** after [200 readings in 10 s](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10), the active scan recovered the sign in **10/12** runs, versus **0/12** for the same starting pattern continued without feedback. This was a secondary checkpoint. At the [15 s endpoint](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=15), both regional designs scored **12/12** on the sign but **0/12** on the map. The best scan depends on which question you ask.
 
 ## What’s in the dataset?
 
-These are two views of **cobalt phthalocyanine (CoPc) on Au(111)**. Neither is a topograph.
-At each height, the microscope records a signal at every lateral position. Follow one pixel through the stack and you get two curves.
+The experiment pairs **constant-height frequency-modulation AFM (FM-AFM)** with **scanning tunneling microscopy (STM)** over the same molecule. The color at each pixel shows a signal, not surface relief. Follow one pixel through the height stack and you get two spectra.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/signals_dark.gif">
@@ -31,6 +32,17 @@ At each height, the microscope records a signal at every lateral position. Follo
 
 Each channel has **200 × 200 pixels at 3,001 relative heights** from 0 to 30 Å. Zero means the closest recorded plane, not contact. The data are processed and interpolated, not 3,001 independent scans. [Pick another site](https://uegn.github.io/chemical-interaction-mapping-afm/?view=probe) · [Inspect a vertical section](https://uegn.github.io/chemical-interaction-mapping-afm/?view=cut) · [Explore the volume](https://uegn.github.io/chemical-interaction-mapping-afm/?view=volume)
 
+### What does a spectrum tell us?
+
+The top row comes from the file. The bottom row shows **normal force** *F*<sub>z</sub> and **tip–sample interaction potential** *U*, inferred from Δf(*z*) over the full 30 Å range. Negative force points toward the sample. The current is not a force measurement.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/spectra_dark.png">
+  <img src="results/spectra.png" alt="Frequency shift and STM current from three pixels, with normal force and interaction energy inferred from frequency shift. The center and annulus pixels differ strongly in current and have similar energy curves.">
+</picture>
+
+**One pixel is not a region.** At the closest plane, the pixel at (10, 10) Å lies **12.85 meV below** the one at (12, 10) Å in the dense inversion. Averaging the central disk and annulus gives **3.41 meV above** instead. Neither comparison assigns an atom or a bond. [Compare the three sites](https://uegn.github.io/chemical-interaction-mapping-afm/?view=spectra) · [Overlay sparse reconstructions and download the spectra](https://uegn.github.io/chemical-interaction-mapping-afm/?view=spectra&site=0)
+
 ## What must the scan do?
 
 Neither signal measures energy directly. We need Δf over a range of heights to estimate the tip–sample potential *U(x, y, z)*. The challenge is to choose **where to measure and how long to wait**, while separating local interactions at the apex from the broader contribution of the tip.
@@ -39,18 +51,18 @@ We run the unmodified [TipVoxel simulator](https://github.com/yunusedogan/TipVox
 
 ### 1. Wait for height changes, model the rest
 
-The frequency tracker still responds to the previous site after the probe moves. In [three step tests](results/dynamics.png), the error took 110–130 ms to stay within 0.035 Hz. We allow **135 ms at the first site of each height** but only **35 ms between lateral sites**. The measured phase and drive frequency let us estimate the settled shift.
+The phase-locked loop (PLL) tracks the cantilever resonance. Immediately after a move, the drive frequency still reflects the previous site. In [three step tests](results/dynamics.png), the error took 110–130 ms to stay within 0.035 Hz. We allow **135 ms at the first site of each height** but only **35 ms between lateral sites**. The measured phase and drive frequency let us estimate the settled shift.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/packet_dark.gif">
   <img src="results/packet.gif" alt="The first five seconds of the fixed scan. The left view shows visited XY sites at the current height. The right view shows completed dwells at 15 different heights.">
 </picture>
 
-Three passes of 100 readings each cover 15 heights. Only **33 of the 300 readings** are at *z* = 0. For a whole map, we choose sites that reduce predicted uncertainty across each plane. A Gaussian process estimates the missing values near the surface. Farther away, we pool readings and let the lateral contrast decay.
+Three passes of 100 readings each cover 15 heights. Only **33 of the 300 readings** are at *z* = 0. For a whole map, we choose sites that reduce predicted uncertainty across each plane. A Gaussian process with a Matérn kernel estimates the missing frequency shifts near the surface. Farther away, we pool readings and let the lateral contrast decay.
 
 ### 2. Turn frequency shifts into energy
 
-We use the [Sader–Jarvis inversion](https://doi.org/10.1063/1.1667267) with the file’s spring constant (2,080 N/m), resonance (28,520 Hz) and amplitude (40 pm). We set Δf to zero beyond 30 Å. Extending the tail uniformly shifts absolute energy but cancels in differences at the same height.
+In FM-AFM, the frequency shift depends on the force over the cantilever’s oscillation. We use the finite-amplitude [Sader–Jarvis inversion](https://doi.org/10.1063/1.1667267) with the file’s spring constant (2,080 N/m), resonance (28,520 Hz) and amplitude (40 pm). We set Δf to zero beyond 30 Å. Extending the tail uniformly shifts absolute energy but cancels in differences at the same height.
 
 [Wang et al. (2024), Eq. 1](https://par.nsf.gov/servlets/purl/10543782#page=4) use the same energy kernel for CoPc on **silver**, not this **gold** sample. We tested a version of their interpolation and tail treatment on our sparse readings. It increased total error here. [Equation and units](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics) · [Matched interpolation tests](docs/robustness.md)
 
@@ -82,16 +94,35 @@ At *z* = 0, subtract the mean energy in the **ring** (1 < radius ≤ 3 Å) from 
 
 We noticed this in the [original six scans](results/regions.json), then [fixed the comparison](decision_protocol.json) before drawing **12 new noise seeds**. All four designs kept the same heights, dwell sequence, reconstruction and budget. Only the XY sites changed.
 
+### Which site should the tip visit next?
+
+The **geometric** and **active** scans each reserve 72 of 300 readings for local comparisons. They share the first 100 readings. After that, the geometric scan follows a fixed pattern of concentric circles. The active scan uses measured drive and phase to update its estimate, then ranks candidates by how much they could reduce uncertainty in the center–annulus and center–corner differences.
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="results/gaps_dark.png">
-  <img src="results/gaps.png" alt="Twelve paired noise draws per design. Only fixed meets the map target consistently. Both geometric and active designs recover the sign in all twelve draws.">
+  <source media="(prefers-color-scheme: dark)" srcset="results/feedback_dark.gif">
+  <img src="results/feedback.gif" alt="After 100 and 200 readings, the active controller selects four sites on the closest plane. An amber star marks each selection and the bars rank competing sites.">
 </picture>
 
-The fixed scan got the sign right **0/12** times. Two other designs reserved 72 readings for regional comparisons. The **geometric** design follows a pattern of concentric circles. The **active** design starts with the same pattern, then uses the readings so far to choose sites that reduce uncertainty in the center–ring and center–corner differences.
+The star marks the next **planned** site. Four choices per near-surface plane are made together. No new signal enters until the next batch. We replayed all **576** feedback choices (48 per scan × 12 scans) using only the available history. Every choice matched the recorded command. [Step through the rankings](https://uegn.github.io/chemical-interaction-mapping-afm/?view=feedback) · [How the score works](docs/decision.md#what-changes-between-scans)
 
-Both got the sign right **12/12**, and both passed the map test **0/12** times.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/timing_dark.png">
+  <img src="results/timing.png" alt="At 10 seconds the active design gets the sign right in 10 of 12 runs while fixed and geometric score zero. At 15 seconds both regional designs score 12 of 12, while fixed scores zero.">
+</picture>
 
-Feedback was **not necessary to get the sign right**. It did give the smallest mean absolute error in the difference: **1.07 meV**, versus 1.82 for the geometric pattern and 4.70 for fixed. The active estimate was still biased low. Increasing the outer radius to 3.5 Å reduced its sign agreement to 7/12.
+The advantage at **10 s** was in *when* the ordering emerged, not a demonstrated reduction in whole-map acquisition time. By **15 s**, feedback was unnecessary for the sign. It still gave the smallest mean absolute error in the difference: **1.07 meV**, versus 1.82 for geometric and 4.70 for fixed. Even the active estimate was biased low. [See all four designs and intervals](docs/decision.md#matched-15-second-comparison) · [Inspect individual runs](results/gaps.png)
+
+<details>
+<summary><b>How sensitive is the sign to where we draw the circles?</b></summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/sensitivity_dark.png">
+  <img src="results/sensitivity.png" alt="The contrast in frequency shift changes sign with height. The energy integral converges to +3.41 meV on the scoring grid and +2.48 meV on the stored grid.">
+</picture>
+
+The centered dense difference falls from **+3.41 to +2.48 meV** on the finer stored grid. The active sign counts at 10 and 15 s are unchanged. But moving the masks 0.5 Å left puts the reference near zero and the two grids disagree on its sign. Enlarging the annulus to 3.5 Å on the original grid reduces 15 s active agreement to **7/12**. These checks change the analysis, not the acquisition. [Move both masks](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics) · [Inspect the near-zero case](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics&offset=10)
+
+</details>
 
 ### Could we reserve fewer readings and pass both tests?
 
@@ -118,7 +149,7 @@ At 15 s the fixed scan recovered the larger center-to-corners difference in 6/6 
 
 ## Which part comes from the apex?
 
-We take the mean energy in the four corners as a **bulk proxy** and subtract it from the total. What remains is the **local residual**, not an isolated measurement of the last atom. Changing the background convention can move energy between the two components without changing their sum.
+We subtract the mean energy in four corner regions at each height as a **bulk-tip proxy**. The **local residual** still includes any laterally varying interaction between the metal tip and molecule. It cannot by itself isolate the terminal atom or molecule. The center–annulus difference is unaffected by subtracting a common offset. [Which physical contributions survive subtraction?](docs/robustness.md#which-part-belongs-to-the-apex)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/fixed_dark.png">
@@ -135,9 +166,9 @@ On synthetic data we know both components. With a uniform background, the corner
 
 ## Reproduce
 
-**No install:** [Interactive explorer](https://uegn.github.io/chemical-interaction-mapping-afm/) · [Download standalone HTML](https://raw.githubusercontent.com/uegn/chemical-interaction-mapping-afm/main/submission/CoPc_Explorer.html) · [Video transcript](submission/script.md). The preview includes 38 image pairs, two full profiles and field statistics at all 3,001 heights. Load the original HDF5 locally for every site and height. No upload or Jupyter server is needed.
+**No install:** [Interactive explorer](https://uegn.github.io/chemical-interaction-mapping-afm/) · [Download standalone HTML](https://raw.githubusercontent.com/uegn/chemical-interaction-mapping-afm/main/submission/CoPc_Explorer.html) · [Video transcript](submission/script.md). The preview includes 38 image pairs, full profiles at two locations, three-site spectroscopy and field statistics at all 3,001 heights. Load the original HDF5 locally for every site and height. No upload or Jupyter server is needed.
 
-**Run the code:** [Environment, input hashes and all commands](docs/benchmark.md#reproduce) · [Jupyter notebook](CoPc_Explorer.ipynb) · [Primary results](results/metrics.json) · [Regional trials](results/decision.json) · [Allocation sweep](results/balance.json)
+**Run the code:** [Environment, input hashes and all commands](docs/benchmark.md#reproduce) · [Jupyter notebook](CoPc_Explorer.ipynb) · [Primary results](results/metrics.json) · [Regional trials](results/decision.json) · [Allocation sweep](results/balance.json) · [Spectra, rankings and grid checks](results/evidence.json)
 
 ```sh
 # With the pinned environment installed, inspect saved results without external data.
