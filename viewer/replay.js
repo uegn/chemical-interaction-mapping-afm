@@ -67,6 +67,12 @@ function syncLocation() {
   if(!/^https?:$/.test(location.protocol)) return;
   const url=new URL(location.href);
   url.search=new URLSearchParams({view:page});
+  if(page==="decision"){
+    url.searchParams.set("seconds",5*(1+Number($("decisionStep").value)));
+    url.searchParams.set("region",$("decisionRegion").value);
+  }
+  for(const [key,id] of Object.entries(evidenceParams[page]||{})) url.searchParams.set(key,$(id).value);
+  if(page==="feedback" && $("planZoom").checked) url.searchParams.set("zoom","1");
   if(page==="replay"){
     const q=url.searchParams;
     q.set("map",$("quantity").value); q.set("seconds",checkpoints[+$("elapsed").value].seconds);
@@ -210,7 +216,7 @@ function guide(x,color,dash="dot") {
   return {type:"line",x0:x,x1:x,y0:0,y1:1,yref:"paper",layer:"below",line:{color,dash,width:1.6}};
 }
 
-const policyNames={fixed:"Fixed",sobol:"Sobol",targeted:"Targeted",active:"Active"};
+const policyNames={fixed:"Fixed",sobol:"Sobol",targeted:"Geometric",active:"Active"};
 const policyColors={fixed:"#648fff",sobol:"#baabff",targeted:"#ff92c7",active:"#ff8540"};
 function resultTable(headers,rows) {
   const table=document.createElement("table");
@@ -282,7 +288,8 @@ function drawDecision() {
     message+=" Paired change (active − fixed): "+signed(pair.mean)+
       " meV (95% CI "+formatCI(pair.mean_ci95,v=>signed(v))+").";
   }
-  if(last && region==="ring") message+=" Both targeted and active scans recovered the sign, but neither passed the map test.";
+  if(last && region==="ring") message+=" Both geometric and active scans recovered the sign, but neither passed the map test. At 10 s, active scored 10/12 versus 0/12 for the geometric pattern.";
+  if(seconds===10 && region==="ring") message+=" At this secondary checkpoint, all three non-adaptive designs scored 0/12. The active and geometric designs had identical first batches.";
   $("decisionResult").textContent=message;
   if(DATA.study.balance) drawBalance(DATA.study.balance);
 }
@@ -320,6 +327,7 @@ function drawBalance(balance) {
 }
 
 function drawPhysics() {
+  drawGridCheck();
   const {robustness:r,mismatch:m}=DATA.study;
   const real=r.groups["real/noisy"].curve[0].models,synthetic=r.groups["structured/noisy"].curve[0].models;
   const headings=["Model","Total","Contrast","Passes"];

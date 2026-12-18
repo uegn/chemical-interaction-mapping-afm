@@ -101,6 +101,7 @@ def benchmark():
 def build(*, refresh=False):
     payload = dataset()
     payload["study"] = benchmark()
+    payload["evidence"] = json.loads((RESULTS/"evidence.json").read_text(encoding="utf-8"))
     payload["replay"] = replay(payload["study"], refresh=refresh)
     html = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     bundle = get_plotlyjs()
@@ -111,6 +112,7 @@ def build(*, refresh=False):
         "STYLES": (TEMPLATES / "style.css").read_text(encoding="utf-8"),
         "READER": (TEMPLATES / "reader.js").read_text(encoding="utf-8"),
         "REPLAY": (TEMPLATES / "replay.js").read_text(encoding="utf-8"),
+        "EVIDENCE": (TEMPLATES / "evidence.js").read_text(encoding="utf-8"),
         "APP": (TEMPLATES / "app.js").read_text(encoding="utf-8"),
         "PLOTLY": "/*\n"+license_text+"\n*/\n"+bundle,
         "DATA": json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c"),

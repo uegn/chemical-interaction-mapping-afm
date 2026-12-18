@@ -16,7 +16,7 @@ from afm.setup import RESULTS, ROOT, SHA
 def data():
     html = (ROOT / "submission" / "CoPc_Explorer.html").read_text(encoding="utf-8")
     assert "<script src=" not in html and "connect-src 'none'" in html
-    for name in ("reader.js", "replay.js", "app.js", "style.css"):
+    for name in ("reader.js", "replay.js", "evidence.js", "app.js", "style.css"):
         assert (ROOT / "viewer" / name).read_text(encoding="utf-8") in html
     tag = '<script id="copc" type="application/json">'
     return json.loads(html.split(tag, 1)[1].split("</script>", 1)[0])
@@ -90,6 +90,7 @@ def test_replay_sites_and_signals_match_archived_measurements(data):
 
 
 def test_explorer_uses_current_results(data):
+    assert data["evidence"] == json.loads((RESULTS/"evidence.json").read_text(encoding="utf-8"))
     for key in ("decision", "balance", "robustness", "mismatch"):
         result = json.loads((RESULTS / f"{key}.json").read_text(encoding="utf-8"))
         if key not in ("decision", "balance"):
@@ -115,3 +116,65 @@ def test_balance_threshold_sensitivity_uses_joint_trial_outcomes(data):
                 assert len(passed) == sweep["summary"][str(k)]["passed"]
             elif sweep["summary"][str(k)]["local_reads"] == 36:
                 assert joint == 12
+
+
+def test_feedback_replay_ranks_candidates_and_conditions_on_prior_choices(data):
+    e = data["evidence"]
+    plans = e["plans"]
+    assert len(plans) == 12
+    trial = next(r for r in data["study"]["decision"]["trials"]
+                 if r["method"] == "active" and r["seed"] == e["seed"])
+    for plan in plans:
+        i = plan["after"]//100-1
+        assert plan["gap_meV"] == pytest.approx(trial["curve"][i]["gaps"]["ring"])
+        allowed = None
+        picks = []
+        for step in plan["steps"]:
+            rows = np.array(step["candidates"])
+            assert step["best"] == int(rows[:, 2].argmax())
+            assert np.all(rows[:,2] >= 0)
+            pool = set(map(tuple,rows[:,:2]))
+            if allowed is not None:
+                assert pool == allowed
+            winner = tuple(rows[step["best"],:2])
+            picks.append(winner)
+            allowed = pool - {winner}
+        assert len(set(picks)) == 4
+        if not i:
+            later = next(p for p in plans if p["height"]==plan["height"] and p["after"]==200)
+            np.testing.assert_allclose(later["paid"], plan["paid"]+plan["general"]+picks, atol=1e-10)
+
+
+def test_spectroscopy_channels_and_derived_quantities(data):
+    s = data["evidence"]["spectra"]
+    indices = np.rint(np.array(s["z"])*100).astype(int)
+    assert indices[0] == 0 and indices[-1] < 3000 and (np.diff(indices)>0).all()
+    assert s["sites"] == {"Center":[10,10],"Annulus":[12,10],"Corner":[2,2]}
+    for field, channel, factor in [("df",0,1), ("current",1,1000)]:
+        for j, name in [(0,"center"),(2,"corner")]:
+            np.testing.assert_allclose(s["dense"][field][j],
+                                       np.array(data["channels"][channel][name])[indices]*factor)
+    for key in ("dense", "fixed", "active"):
+        assert ("current" in s[key]) == (key=="dense")
+        for v in s[key].values():
+            assert np.shape(v) == (3,len(indices)) and np.isfinite(v).all()
+        # At 1 to 4 Å, a centered derivative of U in meV/Å gives pN.
+        force = -1.602176634*np.gradient(s[key]["energy"],s["z"],axis=1)
+        np.testing.assert_allclose(force[:,20:81], np.array(s[key]["force"])[:,20:81], atol=1.)
+
+
+def test_grid_and_height_sensitivity_reproduces_frozen_results(data):
+    d, a = data["study"]["decision"], data["evidence"]["audit"]
+    assert a["offsets"][0] == [0,0] and len(a["offsets"]) == 13
+    assert a["upper_A"][-1] == 30. and 5. in a["upper_A"]
+    for key in ("file","score"):
+        row = a[key]
+        assert row["integral"][-1] == pytest.approx(row["reference"][0])
+        assert row["reference"][0] > 0
+        for method in d["protocol"]["methods"]:
+            for n, source in [("200", d["intermediate"][method]["10"]), ("300",d["summary"][method])]:
+                values = row["methods"][method][n]
+                assert values["agrees"][0] == source["ring"]["sign_correct"]
+                if key=="score":
+                    assert values["mean"][0] == pytest.approx(source["ring"]["mean"])
+                    assert values["mae"][0] == pytest.approx(source["ring"]["mae"])

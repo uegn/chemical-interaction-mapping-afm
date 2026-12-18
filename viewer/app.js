@@ -1,6 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const views={
+  feedback:["How does feedback change the next batch?","Replay a recorded TipVoxel scan and inspect the score for each candidate. No new measurements enter between the four choices."],
+  spectra:["Site-resolved FM-AFM and STM spectroscopy","Start with three individual pixels, then select one site to compare the dense and sparse reconstructions."],
   replay:["What can 300 readings resolve?","In 15 simulated seconds, the fixed scan recovered broad contrast but reversed a smaller energy difference."],
   decision:["A smaller difference changes the experiment","Can changing where we measure recover the ordering of the center and its surrounding ring?"],
   physics:["How the microscope becomes an energy map","A quantitative measurement model, with explicit limits on what can be inferred."],
@@ -247,7 +249,7 @@ function render() {
     $("sourceBadge").textContent=data.full?"Full · 3,001 heights":"Preview · 38 heights";
     $("open").textContent=data.full?"Use preview":"Load full HDF5";
     try {
-      ({replay:drawReplay,decision:drawDecision,physics:drawPhysics,probe:drawProbe,cut:drawCuts,
+      ({replay:drawReplay,feedback:drawPlan,spectra:drawSpectra,decision:drawDecision,physics:drawPhysics,probe:drawProbe,cut:drawCuts,
         volume:drawVolume,field:drawField,study:drawStudy,source:drawSource})[page]();
       syncLocation();
     } catch(err){notify("Viewer error: "+err.message,true);console.error(err);}
@@ -255,6 +257,8 @@ function render() {
 }
 function stop() {
   clearInterval(timer);timer=0;
+  $("playPlan").textContent="▶ Play choices";
+  $("playPlan").setAttribute("aria-label","Play site selection");
   $("runReplay").textContent="▶"; $("runReplay").setAttribute("aria-label","Play scan replay");
   $("play").textContent="▶"; $("play").setAttribute("aria-label","Play height sweep");
 }
@@ -267,7 +271,7 @@ function navigate(key) {
   for(const view of document.querySelectorAll(".view"))view.hidden=view.id!==key;
   $("selection").hidden=!["probe","cut","volume"].includes(key);
   $("play").hidden=key!=="probe";
-  $("reset").hidden=["source","physics"].includes(key);
+  $("reset").hidden=key==="source";
   $("open").hidden=$("sourceBadge").hidden=!["source","probe","cut","volume","field"].includes(key);
   [$("title").textContent,$("subtitle").textContent]=views[key];
   if(key==="probe") lastK=-1;
@@ -283,6 +287,7 @@ function saveProfile() {
 }
 function bind() {
   bindReplay();
+  bindEvidence();
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.page));
   $("height").oninput=ev=>{stop();setHeight(data.levels[ev.target.value]);render();};
   for(const id of ["x","y","z"]) $(id).onchange=ev=>{
@@ -315,6 +320,7 @@ function bind() {
   $("reset").onclick=()=>{
     stop();x=y=100;k=0;lastXY="";lastK=-1;
     document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
+    $("planZoom").checked=false;
     resetReplay();
     for(const chart of document.querySelectorAll(".view .js-plotly-plot")){
       Plotly.purge(chart);chart.hasClick=false;

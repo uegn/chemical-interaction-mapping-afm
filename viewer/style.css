@@ -36,6 +36,15 @@ nav button{color:var(--muted);background:none;border:0;border-bottom:3px solid t
 nav button.active{border-color:var(--amber);color:var(--ink)}
 nav button:hover{background:none;color:white}
 nav button:focus-visible{outline-offset:-3px}
+nav{column-gap:clamp(9px,1.35vw,23px)}
+.spec-chart{height:clamp(235px,28vh,335px)}
+.plan-chart{height:clamp(345px,46vh,488px)}
+.series{margin-top:10px}
+#playPlan{background:var(--blue);color:#09101e;min-width:133px}
+#spectra .options,#feedback .options{gap:14px 22px}
+#specLegend{display:flex;gap:8px 18px;flex-wrap:wrap;font-weight:600}
+#gridResults{overflow-x:auto}
+#gridResults td,#gridResults th{padding:8px 9px;font-size:13px}
 .heading{padding:18px 0 15px}
 .heading p{margin-top:4px}
 .panel,article,.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
