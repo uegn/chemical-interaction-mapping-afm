@@ -10,9 +10,9 @@ One form per team per challenge. Include all designs in the same entry. No pull 
 - **Problem number:** 3.5
 - **Modality:** SPM/AFM. The instrument is simulated in TipVoxel. The online controller is a numerical acquisition policy, not an LLM.
 - **Keywords:** FM-AFM, active acquisition, Gaussian processes, Sader–Jarvis inversion, chemical contrast, CoPc/Au(111)
-- **Brief description** (423 characters, within the form’s 500-character limit):
+- **Brief description** (456 characters, within the form’s 500-character limit):
 
-> Can a good AFM map reverse a local energy difference? On CoPc/Au(111), a fixed 300-reading scan passed our map test in 15 simulated seconds but reversed the center–annulus ordering in 12/12 paired noise runs. At 10 s, feedback matched the dense inversion’s sign in 10/12 runs versus 0/12 for a geometric pattern. At 15 s, both matched it in 12/12 but missed the map target. We also test what corner subtraction can isolate.
+> Can a good AFM map reverse a local energy difference? On CoPc/Au(111), a fixed 300-reading scan passed our map test in 15 simulated seconds but reversed the center–annulus ordering in 12/12 runs. At 10 s, an active scan matched the dense inversion’s sign in 10/12 runs versus 0/12 for a geometric pattern. By 15 s both got the sign right but missed the map target. On repeat scans, we found no clear benefit from replanning over reusing prior active sites.
 
 ## Public links
 
@@ -27,7 +27,7 @@ For a permanent version of the code link, use the repository URL followed by `/t
 
 ## Recording the team’s narration
 
-Use the **[silent two-minute cut](voice-ready.mp4)** with the **[timed recording copy](recording-copy.txt)**. There are nine cues and no audio track. This cut adds individual spectra, the controller’s candidate rankings and the 10 s comparison. The earlier narrated film and its transcript remain available at the public pitch link. They have different timing.
+Use the **[silent two-minute cut](voice-ready.mp4)** with the **[timed recording copy](recording-copy.txt)**. There are nine cues and no audio track. This cut adds individual spectra, the controller’s candidate rankings the 10 s comparison and a separate repeat-scan control. The earlier narrated film and its transcript remain available at the public pitch link. They have different timing.
 
 If replacing that film, export the voiced cut, check the first and last words, update the pitch link or replace the hosted file, and update the linked transcript and narration disclosure to match. Do not submit the silent rehearsal cut as the narrated pitch.
 

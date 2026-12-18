@@ -136,7 +136,8 @@ footer span{float:right}
 .table-wrap th{color:var(--muted);background:#19212d}
 .table-wrap tr:last-child td{border:0}
 #decisionResult{display:block}
-#balanceResult{margin-top:22px}
+#balanceResult,#reuseResult{margin-top:22px}
+#reuseConclusion{margin:8px 0 5px;color:var(--ink);font-size:14px}
 #balanceQuestion{font-size:14px;margin:-4px 0 11px}
 .formula{padding:11px 13px;border-left:2px solid var(--purple);background:var(--paper);font-family:Cambria,"Times New Roman",serif;font-size:18px;color:#f1eaff}
 #sensitivity .two{margin-top:14px}

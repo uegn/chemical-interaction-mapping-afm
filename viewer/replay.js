@@ -291,6 +291,7 @@ function drawDecision() {
   if(last && region==="ring") message+=" Both geometric and active scans recovered the sign, but neither passed the map test. At 10 s, active scored 10/12 versus 0/12 for the geometric pattern.";
   if(seconds===10 && region==="ring") message+=" At this secondary checkpoint, all three non-adaptive designs scored 0/12. The active and geometric designs had identical first batches.";
   $("decisionResult").textContent=message;
+  drawReuse(seconds,region);
   if(DATA.study.balance) drawBalance(DATA.study.balance);
 }
 function drawBalance(balance) {

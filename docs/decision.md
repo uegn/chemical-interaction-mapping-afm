@@ -118,6 +118,42 @@ retain candidate coordinates and priorities for seed 2001. The displayed
 priorities are relative to the best remaining candidate in each step; they
 cannot be compared as absolute gains between steps.
 
+### Can a repeat scan reuse an earlier trajectory?
+
+We [specified the repeat-scan control](../reuse_protocol.json) in commit
+`91ff27a` after seeing the 10 s result and before running these 36 sessions.
+The geometric stencil and active policy differ in site choice, not just
+whether they use feedback. A closer control reuses an active trajectory
+from **another noise run on this very same volume**.
+
+We matched seeds 5101–5112 in order to the twelve previous active scans
+(2001–2012), without selecting by score. For each new seed we ran the
+geometric design, live active policy and that seed’s assigned trajectory.
+All three got identical first batches and new observations at every site.
+The reused arm received coordinates and dwell times only. Its planning
+cost was an **earlier 15 s / 300-reading scan** per schedule; the table
+reports repeat costs only. This is not a cold-start baseline.
+
+| Repeat design | 10 s sign | 10 s MAE | 15 s sign | 15 s MAE | 15 s contrast RMSE | 15 s map passes |
+|:--|--:|--:|--:|--:|--:|--:|
+| Geometric | 0/12 | 5.867 | 12/12 | 1.796 | 13.817 | 0/12 |
+| Live active | 11/12 | 2.223 | 12/12 | 1.189 | 13.534 | 0/12 |
+| Reused active sites | 12/12 | 2.304 | 12/12 | 1.073 | 13.562 | 0/12 |
+
+Errors in meV. The primary 10 s comparison had one discordant pair:
+reused alone agreed once, live alone never. Live and reused schedules
+differed in all 12 pairs by 10 s. At 15 s all three arms agreed in every
+run. No whole-map passes occurred at either checkpoint.
+
+Live minus reused absolute gap error averaged **−0.080 meV** at 10 s
+(95% paired *t* interval −0.457 to +0.296) and **+0.116 meV** at 15 s
+(−0.247 to +0.479). These descriptive intervals support neither a clear
+advantage for fresh feedback nor an equivalence claim. They condition on
+this set of prior trajectories and one processed molecule. The result does
+not justify applying a stored trajectory to a new molecule, registry or tip.
+
+[Inspect the paired outcomes](../results/reuse.json) · [Compare repeat and original scans](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10)
+
 ### Post hoc grid and centering checks
 
 Using the same logs and inversion, we reevaluated both predicted and dense
@@ -217,6 +253,7 @@ external inputs. The runners verify the dataset hash and simulator checkout.
 ```sh
 python run_decision.py --workers 5
 python run_evidence.py  # post hoc, reads the 48 saved logs and original HDF5
+python run_reuse.py --workers 5  # 36 new sessions using the decision schedules as controls
 python run_balance.py --workers 5
 python -m pytest tests/test_decision.py tests/test_explorer.py -q
 ```

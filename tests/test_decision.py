@@ -201,3 +201,39 @@ def test_published_summaries_recompute_from_disjoint_paired_trials():
     summary, paired = aggregate(sweep["trials"], sweep["reference_meV"], sweep["protocol"])
     compare(summary, sweep["summary"])
     compare(paired, sweep["paired"])
+
+
+def test_paired_repeat_scans_use_unselected_archived_schedules():
+    def read(path):
+        return json.loads((ROOT/path).read_text(encoding="utf-8"))
+
+    study, source = read("results/reuse.json"), read("results/decision.json")
+    spec = study["protocol"]
+    assert spec == read("reuse_protocol.json")
+    assert spec["donors"] == source["protocol"]["seeds"]
+    assert not set(spec["seeds"]) & set(spec["donors"])
+    assert study["reference_meV"] == pytest.approx(source["reference_meV"]["ring"])
+    donors = {r["seed"]: r["xyz_sha256"] for r in source["trials"] if r["method"]=="active"}
+    runs = {(r["seed"], r["method"]):r for r in study["trials"]}
+    assert len(runs) == len(study["trials"]) == 36
+    for seed, donor in zip(spec["seeds"], spec["donors"], strict=True):
+        reused = runs[seed, "reused"]
+        assert reused["donor_seed"] == donor and reused["xyz_sha256"] == donors[donor]
+        assert all(r["different_commands"] == 0 for r in reused["curve"])
+    for i, seconds in enumerate(("10", "15")):
+        summary = study["summary"][seconds]
+        outcomes = {}
+        errors = {}
+        for method, group in summary["groups"].items():
+            rows = [runs[seed, method]["curve"][i] for seed in spec["seeds"]]
+            assert all(r["n"] == int(seconds)*20 for r in rows)
+            gaps = np.array([r["gap"] for r in rows])
+            outcomes[method] = gaps*study["reference_meV"] > 0
+            errors[method] = np.abs(gaps - study["reference_meV"])
+            assert outcomes[method].sum() == group["sign"]
+            assert errors[method].mean() == pytest.approx(group["abs_error"])
+            assert sum(r["passed"] for r in rows) == group["passes"]
+        assert summary["live_only"] == (outcomes["active"] & ~outcomes["reused"]).sum()
+        assert summary["reused_only"] == (outcomes["reused"] & ~outcomes["active"]).sum()
+        change = errors["active"]-errors["reused"]
+        assert summary["paired_abs_error"]["mean"] == pytest.approx(change.mean())

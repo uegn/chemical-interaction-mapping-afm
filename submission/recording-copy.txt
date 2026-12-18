@@ -23,7 +23,7 @@ Compare the center with the surrounding annulus. At the closest plane, the dense
 Only the lateral sites changed. After a hundred readings, the active scan ranks candidate sites by how much they could reduce uncertainty in the energy differences.
 
 07    1:20–1:32
-At ten seconds, active got the sign right ten times out of twelve. Geometry alone scored zero. At fifteen seconds, both scored twelve, but missed the map target.
+At ten seconds, active scored ten out of twelve. Geometry alone scored zero. On repeat scans, reusing earlier sites scored twelve. We saw no clear advantage to replanning.
 
 08    1:32–1:44
 Reserving just 36 readings recovered the sign in all twelve follow-up scans. None passed our original map test. A slightly looser limit would pass all twelve.

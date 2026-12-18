@@ -89,7 +89,7 @@ def benchmark():
     groups = {k: primary["groups"]["real/noisy/"+k] for k in methods}
     study = dict(groups=groups, replication=rep["summary"], targets=primary["protocol"]["targets_meV"],
                  flat=primary["controls"]["flat_near_errors"]["real"])
-    for name in ("decision", "balance", "robustness", "mismatch"):
+    for name in ("decision", "balance", "robustness", "mismatch", "reuse"):
         path = RESULTS / (name + ".json")
         entry = json.loads(path.read_text(encoding="utf-8"))
         if name not in ("decision", "balance"):

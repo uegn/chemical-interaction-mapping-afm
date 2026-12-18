@@ -91,7 +91,7 @@ def test_replay_sites_and_signals_match_archived_measurements(data):
 
 def test_explorer_uses_current_results(data):
     assert data["evidence"] == json.loads((RESULTS/"evidence.json").read_text(encoding="utf-8"))
-    for key in ("decision", "balance", "robustness", "mismatch"):
+    for key in ("decision", "balance", "robustness", "mismatch", "reuse"):
         result = json.loads((RESULTS / f"{key}.json").read_text(encoding="utf-8"))
         if key not in ("decision", "balance"):
             result.pop("trials")

@@ -13,9 +13,9 @@ Yes. In 15 simulated seconds, a fixed scan of cobalt phthalocyanine (CoPc) on Au
   <img src="results/decision.gif" alt="Energy contrast at 5, 10 and 15 seconds. The fixed and active estimates use the same budget. The dense center-minus-ring difference is +3.41 meV; at 15 seconds the fixed mean is −1.30 and the active mean is +2.34 meV.">
 </picture>
 
-Dots mark sampled sites at the closest height. The circles define the central disk and surrounding annulus. Maps show one noise run; the numbers below them are means across 12 runs on this molecule. [See the final frame](results/decision.png).
+Dots mark sampled sites at the closest height. The circles define the central disk and surrounding annulus. The two sparse maps show one noise run; their energy differences are means across 12 runs on this molecule. [See the final frame](results/decision.png).
 
-**Where feedback helped:** after [200 readings in 10 s](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10), the active scan recovered the sign in **10/12** runs, versus **0/12** for the same starting pattern continued without feedback. This was a secondary checkpoint. At the [15 s endpoint](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=15), both regional designs scored **12/12** on the sign but **0/12** on the map. The best scan depends on which question you ask.
+**Site selection mattered early.** After [200 readings in 10 s](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10), the active scan recovered the sign in **10/12** runs, versus **0/12** for the same starting pattern continued without feedback. This was a secondary checkpoint. At the [15 s endpoint](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=15), both regional designs scored **12/12** on the sign but **0/12** on the map. In [a separate repeat-scan test](#did-the-scan-need-live-feedback), reusing previously chosen sites also worked.
 
 ## What’s in the dataset?
 
@@ -62,7 +62,7 @@ Three passes of 100 readings each cover 15 heights. Only **33 of the 300 reading
 
 ### 2. Turn frequency shifts into energy
 
-In FM-AFM, the frequency shift depends on the force over the cantilever’s oscillation. We use the finite-amplitude [Sader–Jarvis inversion](https://doi.org/10.1063/1.1667267) with the file’s spring constant (2,080 N/m), resonance (28,520 Hz) and amplitude (40 pm). We set Δf to zero beyond 30 Å. Extending the tail uniformly shifts absolute energy but cancels in differences at the same height.
+As in noncontact AFM (nc-AFM) force spectroscopy, we model the frequency shift as a response to the conservative tip–sample force over one oscillation. We use the finite-amplitude [Sader–Jarvis inversion](https://doi.org/10.1063/1.1667267) with the file’s spring constant (2,080 N/m), resonance (28,520 Hz) and amplitude (40 pm). We set Δf to zero beyond 30 Å. A laterally uniform tail shifts absolute energy but cancels in differences at the same height. The stored current is zero from 3 Å onward; this is not evidence for an abrupt physical cutoff.
 
 [Wang et al. (2024), Eq. 1](https://par.nsf.gov/servlets/purl/10543782#page=4) use the same energy kernel for CoPc on **silver**, not this **gold** sample. We tested a version of their interpolation and tail treatment on our sparse readings. It increased total error here. [Equation and units](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics) · [Matched interpolation tests](docs/robustness.md)
 
@@ -107,10 +107,16 @@ The star marks the next **planned** site. Four choices per near-surface plane ar
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/timing_dark.png">
-  <img src="results/timing.png" alt="At 10 seconds the active design gets the sign right in 10 of 12 runs while fixed and geometric score zero. At 15 seconds both regional designs score 12 of 12, while fixed scores zero.">
+  <img src="results/timing.png" alt="Original scans: active matches the sign 10 out of 12 times at 10 seconds, and geometric zero. Separate 10-second repeats: live active 11, reused active sites 12 and geometric zero out of 12.">
 </picture>
 
-The advantage at **10 s** was in *when* the ordering emerged, not a demonstrated reduction in whole-map acquisition time. By **15 s**, feedback was unnecessary for the sign. It still gave the smallest mean absolute error in the difference: **1.07 meV**, versus 1.82 for geometric and 4.70 for fixed. Even the active estimate was biased low. [See all four designs and intervals](docs/decision.md#matched-15-second-comparison) · [Inspect individual runs](results/gaps.png)
+By **15 s**, feedback was unnecessary for the sign. In the original comparison, active gave the smallest mean absolute error in the difference: **1.07 meV**, versus 1.82 for geometric and 4.70 for fixed. Even the active estimate was biased low. [See all four designs and intervals](docs/decision.md#matched-15-second-comparison) · [Inspect individual runs](results/gaps.png)
+
+### Did the scan need live feedback?
+
+To separate **where the tip went** from **whether it needed to replan**, we ran 12 fresh, paired repeat scans per design. At 10 s, a geometric pattern matched the reference sign **0/12** times, live replanning **11/12**, and reusing a previous active trajectory **12/12**. No readings were copied. Each reused trajectory cost an earlier 15 s active scan to learn.
+
+The paired difference in absolute error, live minus reused, was **−0.08 meV** (95% interval −0.46 to +0.30). We found no clear advantage to replanning on this same molecule. That does not establish equivalence or tell us how the schedule transfers to another specimen. [Inspect the repeat-scan control](docs/decision.md#can-a-repeat-scan-reuse-an-earlier-trajectory)
 
 <details>
 <summary><b>How sensitive is the sign to where we draw the circles?</b></summary>
@@ -168,7 +174,7 @@ On synthetic data we know both components. With a uniform background, the corner
 
 **No install:** [Interactive explorer](https://uegn.github.io/chemical-interaction-mapping-afm/) · [Download standalone HTML](https://raw.githubusercontent.com/uegn/chemical-interaction-mapping-afm/main/submission/CoPc_Explorer.html) · [Video transcript](submission/script.md). The preview includes 38 image pairs, full profiles at two locations, three-site spectroscopy and field statistics at all 3,001 heights. Load the original HDF5 locally for every site and height. No upload or Jupyter server is needed.
 
-**Run the code:** [Environment, input hashes and all commands](docs/benchmark.md#reproduce) · [Jupyter notebook](CoPc_Explorer.ipynb) · [Primary results](results/metrics.json) · [Regional trials](results/decision.json) · [Allocation sweep](results/balance.json) · [Spectra, rankings and grid checks](results/evidence.json)
+**Run the code:** [Environment, input hashes and all commands](docs/benchmark.md#reproduce) · [Jupyter notebook](CoPc_Explorer.ipynb) · [Primary results](results/metrics.json) · [Regional trials](results/decision.json) · [Repeat-scan control](results/reuse.json) · [Allocation sweep](results/balance.json) · [Spectra, rankings and grid checks](results/evidence.json)
 
 ```sh
 # With the pinned environment installed, inspect saved results without external data.

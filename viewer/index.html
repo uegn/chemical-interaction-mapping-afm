@@ -144,6 +144,12 @@
       </div>
       <div id="policyComparison" class="table-wrap"></div>
       <div class="hint" id="decisionResult"></div>
+      <section id="reuseResult" hidden>
+        <div class="decision-head"><h3>Do repeat scans need fresh feedback?</h3><span class="fine">Separate control · 12 new paired noise runs</span></div>
+        <div class="table-wrap" id="reuseTable"></div>
+        <p id="reuseConclusion"></p>
+        <p class="fine">Each repeat followed the coordinates of a different earlier active scan of this molecule. Learning each schedule cost 15 s and 300 readings before the repeat. No signals were copied. The repeat acquired every reading again. Change the budget above to compare 10 and 15 s.</p>
+      </section>
       <div id="balanceResult" hidden>
         <div class="decision-head"><h3>Can one scan do both jobs?</h3>
           <label>Contrast limit

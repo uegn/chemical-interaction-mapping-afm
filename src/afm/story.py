@@ -106,34 +106,54 @@ def planning(plan, slot, dark):
     p.label(38,649,"Decisions use the last complete batch. Four sites are planned together; no new signals enter between choices. Scores rescale at each step.",18,p.dim)
     return p
 
-def timing(d,dark):
-    p=Panel(520,dark)
-    p.header("Feedback recovered the local ordering earlier",
-             "Center minus annulus at z = 0 Å   /   Same 12 paired noise runs at each checkpoint   /   Dense inversion: +3.41 meV")
-    for j,(key,title) in enumerate([("sign","Correct sign out of 12"),("error","Mean absolute error in ΔU  ·  meV")]):
-        left=72+690*j
-        p.label(left,132,title,23,bold=True)
-        p.axes(left,165,563,210,[-.55,2.55],[0,14.3] if not j else [0,20.5])
-        p.axis(p.x,tickvals=[0,1,2],ticktext=["5 s · 100","10 s · 200","15 s · 300"],showgrid=False)
-        p.axis(p.y,dtick=3 if not j else 5)
-        for i,(name,caption,col) in enumerate([("fixed","Fixed",p.blue),("targeted","Geometric",p.pink),("active","Active",p.gold)]):
-            vals = [d["intermediate"][name][t]["ring"] for t in ("5","10")]+[d["summary"][name]["ring"]]
-            v = [r["sign_correct" if key=="sign" else "mae"] for r in vals]
-            p.add(go.Bar(x=[0,1,2],y=v,marker_color=col,text=[str(k) if not j else f"{k:.2f}" for k in v],
-                         textfont=dict(size=16,color=p.fg),textposition="outside",cliponaxis=False))
-            if not j:
-                p.label(370+i*260,447,"■  "+caption,22,col,bold=True)
-    p.label(30,494,"Secondary analysis of the same trajectories. Neither regional design met the original whole-map target at 10 or 15 s.",19,p.dim)
+def timing(d, repeat, dark):
+    """Keep the two noise cohorts and the cost of learning a schedule explicit."""
+    p = Panel(596, dark)
+    p.header("Were the sites useful, or did the scan need live feedback?",
+             "Center minus annulus at z = 0 Å   /   Dense inversion: +3.41 meV   /   Two sets of 12 paired noise runs on one molecule")
+    p.label(72, 134, "Original scans  ·  correct sign out of 12", 23, bold=True)
+    p.axes(73, 165, 558, 210, [-.55, 2.55], [0, 14.3])
+    p.axis(p.x, tickvals=[0,1,2], ticktext=["5 s · 100", "10 s · 200", "15 s · 300"], showgrid=False)
+    p.axis(p.y, dtick=3)
+    for name, color in (("fixed",p.blue), ("targeted",p.pink), ("active",p.gold)):
+        series = [d["intermediate"][name][t] for t in ("5","10")]+[d["summary"][name]]
+        counts = [r["ring"]["sign_correct"] for r in series]
+        p.add(go.Bar(x=[0,1,2], y=counts, marker_color=color, text=counts,
+                     textfont=dict(size=17, color=p.fg), textposition="outside", cliponaxis=False))
+
+    violet = "#b5a6ff" if dark else "#6236bd"
+    p.label(744, 134, "Repeat scans  ·  estimated ΔU at 10 s (meV)", 23, bold=True)
+    p.axes(750, 165, 597, 210, [.5, 12.5], [-3.8, 3.8])
+    p.axis(p.x, dtick=1, showgrid=False)
+    p.axis(p.y, dtick=2)
+    p.curve([.5,12.5], [0,0], p.dim, 1.8)
+    p.curve([.5,12.5], [repeat["reference_meV"]]*2, p.dim, 1.8, "dot")
+    for name, color, marker, offset in (("targeted",p.pink,"square",0),
+                                        ("active",p.gold,"diamond",-.12),
+                                        ("reused",violet,"circle",.12)):
+        gaps = [r["curve"][0]["gap"] for r in repeat["trials"] if r["method"]==name]
+        p.points(np.arange(1,13)+offset, gaps, color, 12, symbol=marker, edge=p.bg)
+    p.label(1048, 426, "Paired run index   /   Dotted line: dense reference", 17, p.dim, "center")
+    for x, label, color in [(74,"■  Fixed",p.blue), (310,"■  Geometric",p.pink),
+                             (640,"◆  Active",p.gold), (928,"●  Reused active sites",violet)]:
+        p.label(x, 464, label, 21, color, bold=True)
+    p.line(32, 493, 1365, 493)
+    counts = repeat["summary"]["10"]["groups"]
+    message = "   ·   ".join(f"{name} {counts[key]['sign']}/12"
+                            for name,key in [("Geometric","targeted"),("Active","active"),("Reused","reused")])
+    p.label(32, 525, "10 s repeat, correct sign:   "+message, 23, bold=True)
+    p.label(32, 565, "Each reused schedule came from an earlier 15 s active scan. The repeat measured all sites anew without changing the plan.", 20, p.dim)
     return p
 
 
 def render_story():
     e = read("evidence")
     d = read("decision")
+    repeat = read("reuse")
     pairs = []
     for dark in (True,False):
         panels = dict(spectra=spectroscopy(e["spectra"],dark),
-                      sensitivity=sensitivity(e["audit"],dark), timing=timing(d,dark))
+                      sensitivity=sensitivity(e["audit"],dark), timing=timing(d,repeat,dark))
         pairs.extend((p,theme_name(name,dark)) for name,p in panels.items())
     export(pairs)
     for dark in (True,False):

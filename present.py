@@ -91,13 +91,13 @@ def pdf():
          "shifts, not the STM current. The reference is the dense inversion of the processed experimental stack. "
          "It tests sparse acquisition, not the true interaction energy.", bottom=155)
     panel("decision", 160)
-    section(443, "When does closed-loop sampling help?")
+    section(443, "Which sites resolve the ordering first?")
     label(right,443,"Replay the selection",9.7,BLUE,True,True,SITE+"?view=feedback")
     body(463, "At closest approach, compare the central disk (radius ≤ 1 Å) to the surrounding annulus (1–3 Å). "
          "Each design uses the same heights, dwell times and estimator. Geometric and active scans reserve 72 readings. "
          "After a common first batch, only active uses measured signals to plan the next two batches.", bottom=501)
     d = read("decision")
-    headers = ("Design", "Sign at 10 s", "Sign at 15 s", "ΔU at 15 s", "Contrast RMSE", "Map passes")
+    headers = ("Design", "Sign at 10 s", "Sign at 15 s", "ΔU at 15 s", "15 s contrast RMSE", "15 s passes")
     rows = []
     for name,m in zip(("Fixed","Space-filling","Geometric","Active"),("fixed","sobol","targeted","active")):
         s = d["summary"][m]
@@ -109,14 +109,15 @@ def pdf():
         line(y-13)
         for j,(x,txt) in enumerate(zip((pad,201,285,369,480,right),row)):
             label(x,y,txt,9.6, MUTED if not i else INK, not i or not j or i==4, j>0)
-    body(621, "Twelve paired noise runs. The 10 s (200-reading) comparison is secondary. At 15 s, both regional "
-         "designs matched the sign but missed the map target. Active reduced mean absolute gap error from 4.70 "
-         "to 1.07 meV versus fixed (paired change −3.63; 95% t interval −4.14 to −3.13).", bottom=658)
-    section(679, "The sign is more stable than the magnitude")
-    label(right,679,"Inspect the grids",9.7,BLUE,True,True,SITE+"?view=physics")
-    body(700, "Changing the lateral evaluation grid from 0.3 to 0.1 Å changed the centered dense gap from +3.41 to "
-         "+2.48 meV, preserving active sign agreement at 10 and 15 s. But enlarging the annulus to 3.5 Å on the "
-         "scoring grid reduced 15 s agreement to 7/12. These are geometric masks, not atom assignments.")
+    body(621, "Twelve paired noise runs; 10 s is a secondary checkpoint. At 15 s both regional designs got the sign "
+         "right but missed the map target. Active reduced mean absolute gap error from 4.70 to 1.07 meV versus "
+         "fixed (paired change −3.63; 95% t interval −4.14 to −3.13 meV).", bottom=658)
+    section(678, "Do repeat scans need fresh feedback?")
+    label(right,678,"Inspect the control",9.7,BLUE,True,True,SITE+"?view=decision&seconds=10")
+    body(698, "In 12 new paired runs, a repeat scan using only the coordinates of a previous 15 s active scan matched "
+         "the sign 12/12 times at 10 s. Live feedback scored 11/12 and geometry alone 0/12. The locations helped. "
+         "We found no clear advantage to replanning on this same molecule. Learning each schedule cost an earlier scan.",
+         size=10.5, lead=13.8, bottom=738)
     out.showPage()
 
     title(2, "How we tested the scan",
@@ -141,8 +142,9 @@ def pdf():
          "intervals for total U covered 93.9–97.3% of reference pixels by height on average. Full widths were "
          "48–102 meV. Neither these intervals nor repeat scans establish transfer to a new tip or molecule.", bottom=437)
     panel("stress", 449)
-    body(683, "A corner reference removes a common offset. The residual can include metal–molecule coupling "
-         "as well as the terminal interaction. The synthetic test above changes that assignment without changing the data.",
+    body(676, "A corner reference removes a common offset, not all metal–molecule coupling. The residual is not a pure "
+         "apex energy. On CoPc the centered dense gap itself changes from +3.41 to +2.48 meV when we use "
+         "0.1 Å rather than 0.3 Å spacing. Shifting both masks 0.5 Å left makes the grids disagree on sign.",
          size=10.1, lead=13, bottom=707)
 
     body(723, "Dogan, Zahl, Altman & Schwarz (2026), Zenodo 25105350, CC BY-NC 4.0 (adapted). TipVoxel 1.1, 7e78275. "
@@ -228,8 +230,8 @@ def voice_ready():
           "Difference of means at z = 0 Å   /   Central disk: r ≤ 1 Å   /   Annulus: 1 < r ≤ 3 Å   /   No atom assignment")],
         [("feedback", [1.8,1.5,1.5,1.7]*2, "Closed-loop sampling", "The next sites depend on the previous batch of readings.",
           "Same heights, dwell times and estimator. Of 72 reserved readings, 24 are preplanned and 48 use feedback.")],
-        [("timing", [12], "Paired comparison", "Feedback helped at 10 s. At 15 s, geometry caught up.",
-          "At 15 s both regional designs matched the sign 12/12 but passed the whole-map test 0/12 times.")],
+        [("timing", [12], "Paired comparison", "Previously chosen sites worked on repeat scans too.",
+          "Original 15 s test: both regional designs matched the sign 12/12 but passed the whole-map test 0/12 times.")],
         [("balance", [12], *SCENES[7][2:])],
         [("stress", [16], "Apex versus bulk", "A corner reference does not isolate the last atom.",
           "Choose the scan for the question.   /   Explore: uegn.github.io/chemical-interaction-mapping-afm/")],

@@ -138,3 +138,22 @@ function drawGridCheck(){
     (i?"The chart retains the original center for comparison.":"Moving to the stored grid changes ΔU from +3.41 to +2.48 meV.")+
     (s.score.reference[i]*s.file.reference[i]<0?" At this offset even the dense reference changes sign between grids.":"");
 }
+
+
+// A separate noise cohort; never pool with the regional comparison above.
+function drawReuse(seconds,region){
+  const row=DATA.study.reuse.summary[seconds];
+  $("reuseResult").hidden=!row || region!=="ring";
+  if($("reuseResult").hidden)return;
+  const names={targeted:"Geometric",active:"Live active",reused:"Reused active sites"};
+  const rows=Object.entries(names).map(([key,name])=>{
+    const g=row.groups[key];
+    return [name,g.sign+"/12",signed(g.gap),g.abs_error.toFixed(2),g.near_contrast.toFixed(3),g.passes+"/12"];
+  });
+  $("reuseTable").replaceChildren(resultTable(["Repeat at "+seconds+" s","Sign agrees","Mean gap (meV)",
+    "Mean |error| (meV)","Contrast RMSE (meV)","Map passes"],rows));
+  const interval=row.paired_abs_error;
+  $("reuseConclusion").textContent="Paired change in absolute gap error, live minus reused: "+
+    signed(interval.mean)+" meV (95% t interval "+formatCI(interval.mean_ci95,signed)+" meV). "+
+    "These repeats show no clear gain from replanning. They do not establish equivalence.";
+}
