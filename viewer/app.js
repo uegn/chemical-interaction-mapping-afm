@@ -1,12 +1,14 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const views={
+  tip:["What does TipVoxel measure?","Follow one command. The stored frequency shift at the destination and the simulated PLL reading can differ for several dwells."],
+  fit:["How do scattered readings become an image?","Fixed scan · seed 101 · closest plane. Change the budget to see which features the fit recovers and which it misses."],
   feedback:["How does feedback change the next batch?","Replay a recorded TipVoxel scan and inspect the score for each candidate. No new measurements enter between the four choices."],
   spectra:["Site-resolved FM-AFM and STM spectroscopy","Start with three individual pixels, then select one site to compare the dense and sparse reconstructions."],
   replay:["What can 300 readings resolve?","In 15 simulated seconds, the fixed scan recovered broad contrast but reversed a smaller energy difference."],
   decision:["A smaller difference changes the experiment","Can changing where we measure recover the ordering of the center and its surrounding ring?"],
-  physics:["How the microscope becomes an energy map","A quantitative measurement model, with explicit limits on what can be inferred."],
-  probe:["One molecule, two signals","Click either map to compare frequency shift and current at the same site. Move the height slider to follow the probe."],
+  physics:["From Δf(z) to U(z)","How do the height range, lateral grid and choice of background affect the inferred interaction?"],
+  probe:["Which measurements can we leave out?","We want the tip–sample interaction energy across one molecule. Select a pixel and vary the height to inspect the two signals available before we sample sparsely."],
   cut:["A vertical slice through the sample","Choose XZ or YZ, then move the fixed coordinate to scan across the molecule."],
   volume:["Three intersecting slices","Inspect the experimental grid in physical coordinates. Height is distance from the closest plane, not signal strength."],
   field:["Across all 40,000 lateral sites","Field statistics use all 3,001 heights, even in preview mode. The noise profiles contain 38 calibration values per channel."],
@@ -22,7 +24,7 @@ const axis={gridcolor:grid,zeroline:false,tickfont:{size:11},ticks:"outside",tic
 const config={displaylogo:false,showLink:false,displayModeBar:"hover",scrollZoom:false,
   modeBarButtonsToRemove:["select2d","lasso2d","sendDataToCloud","toggleSpikelines","autoScale2d"],
   toImageButtonOptions:{format:"png",scale:2,filename:"CoPc"}};
-let preview, data, page="replay", x=100, y=100, k=0, timer=0, pending=false;
+let preview, data, page="probe", x=100, y=100, k=0, timer=0, pending=false;
 let webGLAvailable;
 let activeProfiles=[], activePlanes=[], lastXY="", lastK=-1, lastPlaneMode="";
 const fmt=(v,n=5)=>Number(v.toPrecision(n)).toString();
@@ -249,7 +251,7 @@ function render() {
     $("sourceBadge").textContent=data.full?"Full · 3,001 heights":"Preview · 38 heights";
     $("open").textContent=data.full?"Use preview":"Load full HDF5";
     try {
-      ({replay:drawReplay,feedback:drawPlan,spectra:drawSpectra,decision:drawDecision,physics:drawPhysics,probe:drawProbe,cut:drawCuts,
+      ({tip:drawStep,fit:drawFit,replay:drawReplay,feedback:drawPlan,spectra:drawSpectra,decision:drawDecision,physics:drawPhysics,probe:drawProbe,cut:drawCuts,
         volume:drawVolume,field:drawField,study:drawStudy,source:drawSource})[page]();
       syncLocation();
     } catch(err){notify("Viewer error: "+err.message,true);console.error(err);}
@@ -257,6 +259,7 @@ function render() {
 }
 function stop() {
   clearInterval(timer);timer=0;
+  $("runStep").textContent="▶ Play";
   $("playPlan").textContent="▶ Play choices";
   $("playPlan").setAttribute("aria-label","Play site selection");
   $("runReplay").textContent="▶"; $("runReplay").setAttribute("aria-label","Play scan replay");
@@ -288,6 +291,7 @@ function saveProfile() {
 function bind() {
   bindReplay();
   bindEvidence();
+  bindLesson();
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.page));
   $("height").oninput=ev=>{stop();setHeight(data.levels[ev.target.value]);render();};
   for(const id of ["x","y","z"]) $(id).onchange=ev=>{
@@ -322,6 +326,7 @@ function bind() {
     document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
     $("planZoom").checked=false;
     resetReplay();
+    resetLesson();
     for(const chart of document.querySelectorAll(".view .js-plotly-plot")){
       Plotly.purge(chart);chart.hasClick=false;
     }
@@ -354,6 +359,6 @@ async function init() {
   data=preview=new Preview(channels);
   bind();notify();$("app").hidden=false;
   const initial=new URLSearchParams(location.search).get("view");
-  navigate(Object.hasOwn(views,initial)?initial:"replay");
+  navigate(Object.hasOwn(views,initial)?initial:"probe");
 }
 init().catch(err=>notify(err.message,true));

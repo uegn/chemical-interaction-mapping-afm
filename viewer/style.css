@@ -39,6 +39,13 @@ nav button:focus-visible{outline-offset:-3px}
 nav{column-gap:clamp(9px,1.35vw,23px)}
 .spec-chart{height:clamp(235px,28vh,335px)}
 .plan-chart{height:clamp(345px,46vh,488px)}
+.lesson-text{margin-top:15px}
+#tip .slider{gap:12px;flex-wrap:wrap}
+#runStep{min-width:85px}
+#stepMs{min-width:55px}
+#stepTime{min-width:105px}
+#fit .image{height:clamp(305px,30vw,440px)}
+@media(max-width:950px){#fit .triptych{grid-template-columns:minmax(0,1fr)}}
 .series{margin-top:10px}
 #playPlan{background:var(--blue);color:#09101e;min-width:133px}
 #spectra .options,#feedback .options{gap:14px 22px}

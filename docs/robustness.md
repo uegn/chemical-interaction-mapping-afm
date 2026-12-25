@@ -68,6 +68,6 @@ Mean **apex / bulk** RMSE in meV, six noisy runs at 15 s:
 | Affine fit to corners | 3.52 / 11.89 | 9.47 / 30.31 | 21.54 / 22.71 |
 | Varying far field | 7.60 / 12.50 | 6.67 / 17.07 | 34.52 / 34.37 |
 
-The affine fit changes only the split. The varying model also changes total energy: paid 4.5–16 Å readings fit a common fractional quadratic field (5% prior SD per mode, ±25% cap). It adjusts the pooled far maps and the contrast continued from 2.3 Å, then scales the corner background.
+The affine fit changes only the split. The varying model also changes total energy: scan readings at 4.5–16 Å fit a common fractional quadratic field (5% prior SD per mode, ±25% cap). It adjusts the pooled far maps and the contrast continued from 2.3 Å, then scales the corner background.
 
 On structured truth, varying minus corner errors were **−4.83 ± 0.90 meV apex** and **−16.21 ± 5.50 meV bulk**. Assigning the broad term to the apex instead reverses the ranking without changing any signal or prediction. CoPc has no known component truth: `apex_change` and `bulk_change` are RMS differences from the cubic convention, not errors.
