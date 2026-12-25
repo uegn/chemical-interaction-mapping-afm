@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-<title>Beyond the Raster · CoPc on gold</title>
+<title>TipQUEST · Sparse nc-AFM spectroscopy of CoPc on Au(111)</title>
 <style>{{STYLES}}</style>
 </head>
 <body>
@@ -16,13 +16,11 @@
         <path d="M2 5h20l7 7-7 10-7-10 7-7" stroke="#ffb000" stroke-width="2.6" stroke-linejoin="round"/>
         <circle cx="22" cy="29" r="4" stroke="#0d1117" stroke-width="1.5" fill="#fe6100"/>
       </svg>
-      <div><div class="eyebrow">Microscopy Hackathon 3 &nbsp; / &nbsp; Challenge 3.5</div>
-        <h1>Beyond the Raster <span>CoPc on Au(111)</span></h1></div>
+      <div><div class="eyebrow">TipQUEST &nbsp; / &nbsp; CoPc on Au(111)</div>
+        <h1>Sparse nc-AFM spectroscopy</h1></div>
     </div>
     <div class="tools">
-      <a class="access" href="https://github.com/uegn/chemical-interaction-mapping-afm" target="_blank" rel="noopener noreferrer">Code ↗</a>
-      <a class="access" href="https://uegn.github.io/chemical-interaction-mapping-afm/summary.pdf" target="_blank" rel="noopener noreferrer">Report ↗</a>
-      <a class="access" href="https://uegn.github.io/chemical-interaction-mapping-afm/overview.mp4" target="_blank" rel="noopener noreferrer">Film ↗</a>
+      <button class="link" data-go="source">Data &amp; provenance</button>
       <span class="badge" id="sourceBadge" hidden>Preparing data…</span>
       <button id="open" hidden title="Optional: use the original Zenodo file to unlock all 3,001 planes">Load full HDF5</button>
       <input hidden type="file" id="file" accept=".h5,.hdf5">
@@ -34,19 +32,65 @@
   <noscript>Open this file in a web browser with JavaScript enabled. No server is required.</noscript>
   <div id="app" hidden>
     <nav aria-label="Explorer views">
-      <button data-page="replay">Scan replay</button>
+      <button data-page="probe">1 · Linked maps</button>
+      <button data-page="tip">2 · TipVoxel</button>
+      <button data-page="fit">3 · Sparse sampling</button>
+      <button data-page="spectra">4 · Spectroscopy</button>
+      <button data-page="replay">5 · Scan replay</button>
+      <button data-page="study">6 · Scan results</button>
+      <button data-page="decision">Local contrast</button>
       <button data-page="feedback">Feedback</button>
-      <button data-page="decision">Decision test</button>
-      <button data-page="spectra">Spectroscopy</button>
-      <button data-page="study">Scan results</button>
       <button data-page="physics">Physics</button>
-      <button data-page="probe">Linked maps</button>
       <button data-page="cut">Cross-sections</button>
       <button data-page="volume">3D slices</button>
       <button data-page="field">Field &amp; noise</button>
       <button data-page="source">Dataset</button>
     </nav>
     <div class="heading"><div><h2 id="title"></h2><p id="subtitle"></p></div><button id="reset">Reset view</button></div>
+    <section id="tip" class="view" hidden>
+      <div class="options panel">
+        <label>Command <select id="move"><option value="XY">XY step</option><option value="up">Raise z</option><option value="down">Lower z</option></select></label>
+        <div class="slider"><button id="runStep">▶ Play</button>
+          <label for="stepTime">Time since move</label>
+          <input type="range" min="1" max="25" value="1" id="stepTime">
+          <output id="stepMs" for="stepTime"></output>
+        </div>
+      </div>
+      <div class="two">
+        <article><div class="plothead"><h3 id="command"></h3><p id="motion"></p></div><div class="plan-chart" id="commandPlot"></div></article>
+        <article><div class="plothead"><h3>PLL drive shift after the move</h3><p><span class="blue">● Recorded drive</span> &nbsp; <span class="amber">– – Final reference</span> · offline only</p></div><div class="plan-chart" id="drivePlot"></div></article>
+      </div>
+      <div class="hint"><span aria-live="polite" id="stepValue"></span><button class="link" data-go="fit">Read a sparse scan →</button></div>
+      <div class="two lesson-text">
+        <article class="text"><small>Inside TipVoxel</small><h3>Where does the signal come from?</h3>
+          <p>We command x, y, z and a dwell time. The simulator looks up equilibrium Δf and current in the processed stack at the simulated position. The oscillator and phase-locked loop (PLL) retain their state from the preceding dwell. The drive shift is the PLL output at the end of the dwell.</p>
+          <p id="settling"></p></article>
+        <article class="text"><small>What the scanner receives</small><h3>One reading per dwell</h3>
+          <p>These three tests start at equilibrium. Each dot ends another 10 ms at the new command. We show saved, noise-free tests, not a live simulator. The reference and internal position are hidden during acquisition.</p>
+          <p>In the separate map scans our code adds noise and records current, drive and phase. Only drive and phase enter the frequency estimate. TipVoxel neither computes the interaction energy nor chooses the next site.</p></article>
+      </div>
+    </section>
+    <section id="fit" class="view" hidden>
+      <div class="options panel">
+        <label>All heights <select id="fitBudget"></select></label>
+        <label>Site at z = 0 Å <select id="fitSite"></select></label>
+        <p id="fitCount"></p>
+      </div>
+      <div class="triptych">
+        <article><div class="plothead"><h3>1 · Sampled sites</h3><p>Color = estimated equilibrium Δf</p></div><div class="image" id="sitesPlot"></div></article>
+        <article><div class="plothead"><h3>2 · Fitted plane</h3><p>Spatial interpolation · 64 × 64 grid</p></div><div class="image" id="fitPlot"></div></article>
+        <article><div class="plothead"><h3>3 · Stored plane</h3><p>Same grid · withheld from the fit</p></div><div class="image" id="refPlot"></div></article>
+      </div>
+      <div class="hint"><span aria-live="polite" id="siteReading"></span><button class="link" data-go="spectra">Compare spectra →</button></div>
+      <p class="fine">Select a dot in the first panel. The white ring follows that location on all three plots. The color scale is the same in each panel. Blank space on the left means no reading.</p>
+      <div class="two lesson-text">
+        <article class="text"><small>From drive to Δf</small><h3>What changed during the dwell?</h3>
+          <p id="correction"></p><p>The first site at each height gets 135 ms. For subsequent 35 ms dwells, a linearized PLL model uses the previous and current drive and phase to estimate the equilibrium shift. The model can still be wrong.</p></article>
+        <article class="text"><small>From sites to spectra</small><h3>Where do the other pixels come from?</h3>
+          <p>A Gaussian process fits the scattered shifts, treating nearby sites as more alike. A feature between sampling points can be smoothed out. Compare the fitted plane with the stored one as you increase the time.</p>
+          <p>We fit six near planes through 3.2 Å. At larger z we estimate a mean and add a decaying copy of the lateral contrast at 2.3 Å. A spline joins the 15 heights at each pixel before energy inversion.</p></article>
+      </div>
+    </section>
     <section id="replay" class="view" hidden>
       <div class="panel replay-controls">
         <div class="clock">
@@ -79,9 +123,9 @@
         <article class="comparison"><div><b>Center − ring</b><strong id="sign1"></strong></div><p id="value1"></p><div id="spark1" class="spark"></div></article>
       </div>
       <p class="fine"><span class="blue">●</span> One dot per noise seed on the same molecule. Select a dot to load that scan. <span class="amber">◆</span> Dense inversion. Negative means the center is lower. Axes differ. These are geometric regions, not identified atoms.</p>
-      <div class="hint"><span id="verdict"></span><button class="link" data-go="feedback">How the tip chooses sites →</button></div>
+      <div class="hint"><span id="verdict"></span><button class="link" data-go="study">Compare scan strategies →</button></div>
       <details class="notes"><summary>What is measured, inferred and scored?</summary>
-        <p>Each position on the time slider uses only the first 100–900 paid observations of a fixed, physics-based TipVoxel scan. One seed supplies each map. Hover over a sample site to inspect its drive, phase and dwell time. The dots mark commanded positions at exactly this height; the budget includes all 15 sampled heights. At 2 and 4 Å the whole plane is inferred. Time is simulated instrument time, not wall time.</p>
+        <p>Each position on the time slider uses only the first 100–900 readings from the fixed TipVoxel scan. One seed supplies each map. Hover over a sample site to inspect its drive, phase and dwell time. The dots mark commanded positions at exactly this height; the budget includes all 15 sampled heights. At 2 and 4 Å the whole plane is inferred. Time is simulated instrument time, not wall time.</p>
         <p>Our map targets are a root mean square error (RMSE) of at most 50 meV for total energy across all five planes and 12.5 meV for contrast at 0, 1 and 2 Å. Contrast must also beat a flat map. See <button class="link" data-go="study">Scan results</button> for the comparison with raster, uniform and adaptive scans.</p>
         <p>The reference is a dense inversion of the same processed data, not independently measured energy. The scoring grid covers 0.5–19.4 Å in 0.3 Å steps. Comparison maps use matching color scales. Ranges adapt to the displayed fields. The embedded U, Fz and working standard deviation fields are rounded to within 0.005 meV or pN; regional tests and benchmark scores use unrounded values.</p>
         <p>Uncertainty is a working model, not an experimental confidence guarantee. We propagate spatial interpolation errors and allow for unresolved structure in the far field. Coverage is the fraction of dense pixels within U ± 1.96 working standard deviations on this plane. Pixels are correlated. These intervals do not account for inversion bias or a change of specimen.</p>
@@ -121,7 +165,7 @@
         <article><div class="plothead"><h3>Normal force F<sub>z</sub>(z)</h3><p>Derived · pN · negative points toward the sample</p></div><div class="spec-chart" id="specForce"></div></article>
         <article><div class="plothead"><h3>Tip–sample interaction potential U(z)</h3><p>Derived · meV · same 30 Å cutoff for all curves</p></div><div class="spec-chart" id="specEnergy"></div></article>
       </div>
-      <div class="hint"><span id="specReadout"></span><button class="link" data-go="physics">Why does the grid matter? →</button></div>
+      <div class="hint"><span id="specReadout"></span><button class="link" data-go="replay">Inspect the energy maps →</button></div>
       <details class="notes"><summary>How to interpret these spectra</summary>
         <p>Pick one site to compare the dense inversion with mean sparse predictions across 12 paired 15 s scans. These are individual pixels, not the averages used in the decision test. At z = 0 Å the center pixel is 12.85 meV below the annulus pixel, even though the center disk averages 3.41 meV above the annulus on the scoring grid. The center and annulus labels refer to position, not to particular atoms. The corner represents off-molecule background, not confirmed bare gold.</p>
         <p>The dense inversion uses all 3,001 stored heights. The sparse inversion uses 15 fitted knots, a cubic spline and a 0.02 Å integration mesh. For display and CSV we sample every 0.05 Å through 6 Å and every 0.25 Å thereafter. We omit 30 Å itself, the integration endpoint. The two channels share relative z, not a common vertical scale.</p>
@@ -201,7 +245,7 @@
           <button class="link" data-mode="vertical">Compare normal forces →</button>
         </article>
         <article class="text"><small>04 · Literature</small><h3>What the corner subtraction can tell us</h3>
-          <p><a href="https://doi.org/10.1021/acsnano.3c11219" target="_blank" rel="noopener noreferrer">Wang et al. (ACS Nano, 2024), Eqs. 1–3</a>, applied this energy and force framework to CoPc on <b>silver</b>. They averaged force curves from the corners to estimate the substrate contribution. Our challenge uses CoPc on <b>gold</b>.</p>
+          <p><a href="https://doi.org/10.1021/acsnano.3c11219" target="_blank" rel="noopener noreferrer">Wang et al. (ACS Nano, 2024), Eqs. 1–3</a>, studied CoPc on <b>silver</b>. They averaged force curves from the corners to estimate the substrate contribution. Here the substrate is <b>gold</b> and we subtract the corner mean of the energy.</p>
           <p>For a CO-terminated tip, a <a href="https://www.avsconferences.org/AVS2026/Sessions/Schedule/89742" target="_blank" rel="noopener noreferrer">related model (SS-MoA-14)</a> distinguishes support–substrate, CO–substrate, CO–molecule and metal–molecule forces. This is a physical analogy, not a tip assignment for this dataset.</p>
           <p>Subtracting the mean corner energy removes a common reference, not a specific force component. A metal–molecule contribution can remain alongside the terminal interaction. A spatially uniform apex contribution would disappear too.</p>
           <button class="link" data-mode="split">Inspect the decomposition →</button>
@@ -236,8 +280,9 @@
           <div class="pair"><div id="line0"></div><div id="line1"></div></div>
         </article>
       </div>
-      <div class="hint"><span><b>Try it:</b> Compare the center with a corner, then raise the probe. The two signals change differently.</span>
-      <button class="link" id="csv">Save profile ↓ CSV</button></div>
+      <div class="hint"><span>Compare the center with a corner. These are stored signals. What would the PLL read immediately after that move?</span>
+      <button class="link" data-go="tip">Follow one TipVoxel command →</button></div>
+      <button class="link" id="csv">Save profile ↓ CSV</button>
       <p class="fine">Rings mark the same site. The current palette emphasizes small values; hover for pA. Per-slice colors reveal weak variation but are not comparable across heights. Lines connect stored values.</p>
     </section>
     <section id="cut" class="view" hidden>
@@ -264,6 +309,8 @@
       <div class="options"><label>Cost <select id="cost"><option value="seconds">Simulated seconds</option><option value="n">Readings</option></select></label><p>Six paired noise seeds · mean RMSE · lower is better · dashed line = target</p></div>
       <div class="two"><article><h3>Total energy error</h3><div class="tall" id="energy"></div></article><article><h3>Near-surface contrast error</h3><div class="tall" id="contrast"></div></article></div>
       <div class="two" id="findings"></div>
+      <div class="hint"><span>The whole-map error averages over thousands of pixels. Does the scan preserve a difference between neighboring regions?</span>
+        <button class="link" data-go="decision">Check local contrast →</button></div>
       <p class="fine">Error is relative to a dense inversion of these same frequency shifts, not an independent energy measurement. Total: z = 0, 1, 2, 4, 8 Å. Contrast: subtract each plane’s mean at 0, 1, 2 Å. The engineering criteria also require beating a flat map. Curves continue past online stops for offline comparison. No extrapolated speedup.</p>
     </section>
     <section id="source" class="view" hidden>
@@ -290,6 +337,7 @@
 <script>{{READER}}</script>
 <script>{{REPLAY}}</script>
 <script>{{EVIDENCE}}</script>
+<script>{{LESSON}}</script>
 <script>{{APP}}</script>
 </body>
 </html>

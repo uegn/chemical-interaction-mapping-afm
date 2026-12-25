@@ -1,4 +1,6 @@
-# Brief: Challenge 3.5, Chemical Interaction Mapping of Surfaces with AFM
+# Archived brief: Challenge 3.5, Chemical Interaction Mapping of Surfaces with AFM
+
+> **Historical context.** This is the original brief, including its earlier paths, deliverables and starting hypotheses. For the local TipQUEST study use the [experimental walkthrough](README.md), [simulator notes](docs/tipvoxel.md) and [reproduction guide](docs/benchmark.md#reproduce). The archived workflow below is not the current project plan.
 
 You are taking on challenge 3.5 of the 2026 ML for Microscopy hackathon (challenge authors: Eric Altman and Yunus Dogan, Yale). This brief gives you the task, what has already been checked about the simulator and the data, the rules that keep the result honest, and what to deliver.
 

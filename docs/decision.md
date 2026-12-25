@@ -29,7 +29,7 @@ The separate [whole-map test](../protocol.json) requires all three conditions:
 total RMSE ≤ 50 meV across *z* = 0, 1, 2, 4, 8 Å; plane-demeaned contrast RMSE
 ≤ 12.5 meV across 0, 1, 2 Å; and contrast error below that of a flat prediction.
 Pixels and listed heights carry equal weight. These are engineering thresholds,
-not an official scoring rule. A small disk can contribute little to pooled RMSE.
+not estimates of the instrument’s resolution. A small disk can contribute little to pooled RMSE.
 
 ## Matched 15-second comparison
 
@@ -68,7 +68,7 @@ necessarily XY sites or instrument states.
   planes (0, 0.5, 1, 1.6, 2.3, 3.2 Å) in each packet. The other positions
   retain the fixed sequence's prefix. Its 12 extra sites per plane interlace
   four positions each at radii √0.5, √3 and √7 Å.
-- **Active** shares the targeted first packet. After 100 and 200 paid readings
+- **Active** shares the targeted first packet. After 100 and 200 readings
   it estimates center–ring and center–corners gaps from the current map.
   Corners have both coordinate offsets ≥ 7.5 Å in absolute value. It chooses
   the next local sites greedily from concentric circles and corner positions,
@@ -106,7 +106,7 @@ choices differ, and neither passes the whole-map test. The exact two-sided
 assumed noise model, not the probability of a true chemical ordering.
 There is no claim of a guaranteed 5 s saving or a unique best stopping time.
 
-[Replay one plan](https://uegn.github.io/chemical-interaction-mapping-afm/?view=feedback) · [Inspect the 10 s trials](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10)
+[Offline explorer](../TipQUEST.html) → **Feedback** to replay site choices or **Local contrast** to inspect the 10 s trials.
 
 **Audit of all 576 feedback choices.** For each active run we recomputed the
 two plans from the first 100 or 200 readings alone, generating general coverage
@@ -152,7 +152,7 @@ advantage for fresh feedback nor an equivalence claim. They condition on
 this set of prior trajectories and one processed molecule. The result does
 not justify applying a stored trajectory to a new molecule, registry or tip.
 
-[Inspect the paired outcomes](../results/reuse.json) · [Compare repeat and original scans](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10)
+[Inspect the paired outcomes](../results/reuse.json) · [Offline explorer](../TipQUEST.html) → **Local contrast**
 
 ### Post hoc grid and centering checks
 
@@ -174,12 +174,12 @@ us how much of that variation comes from the specimen versus preprocessing.
 We also shifted the disk and annulus together by ±0.1, ±0.3 or ±0.5 Å
 along one axis at a time. For the four 0.3 Å shifts on the scoring grid, the
 reference spans +1.92 to +6.18 meV, and 15 s active agreement remains 12/12.
-With a [−0.5 Å x shift](https://uegn.github.io/chemical-interaction-mapping-afm/?view=physics&offset=10),
+With a −0.5 Å x shift (**Physics → Shift both masks** in the [explorer](../TipQUEST.html)),
 the reference is −0.13 meV on the scoring grid but +0.44 meV on the stored
 grid. Active agrees 1/12 versus 11/12, respectively. A sign close to zero
 is a fragile target. Moving masks tests the region definition, **not drift**.
 
-The [spectroscopy view](https://uegn.github.io/chemical-interaction-mapping-afm/?view=spectra) asks a different question:
+The [spectroscopy view](../TipQUEST.html) asks a different question:
 at z = 0, U(10, 10) − U(12, 10) = **−12.85 meV** in the dense inversion.
 Those two pixels are not the disk and annulus means. We do not interpret
 either contrast as an adsorption energy or a bond assignment.
@@ -242,7 +242,7 @@ of the 60 [saved trials](../results/balance.json). No scans are added.
 | 14.00 meV | 1/12 | 5/12 | 12/12 | 11/12 | 12/12 |
 
 The increase in error is real for these runs. Whether that increase disqualifies
-a map depends on the intended use. The [interactive chart](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision)
+a map depends on the intended use. The [Local contrast chart](../TipQUEST.html)
 recomputes the counts; these alternatives do not replace the prespecified result.
 
 ## Reproduce

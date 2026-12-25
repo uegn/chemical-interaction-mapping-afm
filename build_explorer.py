@@ -15,10 +15,12 @@ import numpy as np
 from plotly.offline import get_plotlyjs
 
 from src.afm.setup import REAL, RESULTS, ROOT, SHA
+from viewer.lesson import lesson
 from viewer.replay import replay
 
 TEMPLATES = ROOT / "viewer"
-OUTPUT = ROOT / "submission" / "CoPc_Explorer.html"
+ARCHIVE = ROOT / "submission" / "CoPc_Explorer.html"
+OUTPUT = ROOT / "TipQUEST.html"
 CHANNELS = ("FrequencyShift", "Current")
 
 
@@ -98,11 +100,27 @@ def benchmark():
     return study
 
 
-def build(*, refresh=False):
-    payload = dataset()
-    payload["study"] = benchmark()
-    payload["evidence"] = json.loads((RESULTS/"evidence.json").read_text(encoding="utf-8"))
-    payload["replay"] = replay(payload["study"], refresh=refresh)
+def embedded(path):
+    """Read only the JSON payload, never execute scripts in an existing export."""
+    html = path.read_text(encoding="utf-8")
+    tag = '<script id="copc" type="application/json">'
+    payload = json.loads(html.split(tag, 1)[1].split("</script>", 1)[0])
+    if payload["hash"] != SHA:
+        raise ValueError("Different CoPc release in the preview")
+    return payload
+
+
+def build(*, refresh=False, from_archive=False):
+    study = benchmark()
+    evidence = json.loads((RESULTS/"evidence.json").read_text(encoding="utf-8"))
+    if from_archive:
+        payload = embedded(ARCHIVE)
+        if payload["study"] != study or payload["evidence"] != evidence:
+            raise ValueError("Results have changed. Rebuild from the original HDF5.")
+    else:
+        payload = dataset()
+        payload.update(study=study, evidence=evidence, replay=replay(study, refresh=refresh))
+    payload["lesson"] = lesson(payload["attrs"])
     html = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     bundle = get_plotlyjs()
     license_text = distribution("plotly").read_text("licenses/LICENSE.txt")
@@ -113,6 +131,7 @@ def build(*, refresh=False):
         "READER": (TEMPLATES / "reader.js").read_text(encoding="utf-8"),
         "REPLAY": (TEMPLATES / "replay.js").read_text(encoding="utf-8"),
         "EVIDENCE": (TEMPLATES / "evidence.js").read_text(encoding="utf-8"),
+        "LESSON": (TEMPLATES / "lesson.js").read_text(encoding="utf-8"),
         "APP": (TEMPLATES / "app.js").read_text(encoding="utf-8"),
         "PLOTLY": "/*\n"+license_text+"\n*/\n"+bundle,
         "DATA": json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c"),
@@ -125,6 +144,10 @@ def build(*, refresh=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh-observations", action="store_true",
-                        help="regenerate the curated replay input from the six primary fixed scan logs")
-    build(refresh=parser.parse_args().refresh_observations)
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--refresh-observations", action="store_true",
+                         help="regenerate the curated replay input from the six primary fixed scan logs")
+    sources.add_argument("--from-archive", action="store_true",
+                         help="reuse the archived preview and replay without the original HDF5")
+    options = parser.parse_args()
+    build(refresh=options.refresh_observations, from_archive=options.from_archive)

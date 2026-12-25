@@ -8,15 +8,16 @@ import pytest
 
 from afm.decision import region_weights
 from afm.experiment import protocol
+from afm.reconstruct import equilibrium, plane_gp
 from afm.reference import grid
-from afm.setup import RESULTS, ROOT, SHA
+from afm.setup import Instrument, RESULTS, ROOT, SHA
 
 
 @pytest.fixture(scope="module")
 def data():
-    html = (ROOT / "submission" / "CoPc_Explorer.html").read_text(encoding="utf-8")
+    html = (ROOT / "TipQUEST.html").read_text(encoding="utf-8")
     assert "<script src=" not in html and "connect-src 'none'" in html
-    for name in ("reader.js", "replay.js", "evidence.js", "app.js", "style.css"):
+    for name in ("reader.js", "replay.js", "evidence.js", "lesson.js", "app.js", "style.css"):
         assert (ROOT / "viewer" / name).read_text(encoding="utf-8") in html
     tag = '<script id="copc" type="application/json">'
     return json.loads(html.split(tag, 1)[1].split("</script>", 1)[0])
@@ -36,6 +37,58 @@ def test_embedded_planes_match_profiles_and_field_statistics(data):
         fields = stack.reshape(len(heights), -1).astype(float)
         observed = [f(fields, axis=1) for f in (np.min, np.max, np.mean, np.std)]
         np.testing.assert_allclose(observed, np.array(ch["stats"])[:, heights], atol=1e-12)
+
+
+def test_step_lesson_matches_instrument_diagnostics(data):
+    diagnostic = json.loads((RESULTS / "instrument.json").read_text(encoding="utf-8"))
+    lesson = data["lesson"]
+    assert lesson["steps"] == diagnostic["steps"]
+    assert lesson["dt_ms"] == 1000 * diagnostic["step_dt_s"]
+    assert lesson["steps"]["XY"]["target_hz"] == data["channels"][0]["corner"][0]
+    for step in lesson["steps"].values():
+        errors = abs(np.array(step["drive_hz"]) - step["target_hz"])
+        last_outside = np.flatnonzero(errors >= .035)[-1]
+        assert (last_outside+2)*lesson["dt_ms"] == step["sustained_within_35mHz_ms"]
+
+
+def test_sparse_lesson_uses_only_paid_prefixes(data):
+    from types import SimpleNamespace
+
+    lesson, replay = data["lesson"], data["replay"]
+    observations = replay["observed"][replay["seeds"].index(lesson["seed"])]
+    log = [SimpleNamespace(x=x, y=y, z=z, dwell=ms/1000, drive=d, phase=phase/1000)
+           for (x,y,z,ms), (d,phase) in zip(replay["points"], observations, strict=True)]
+    for n, field in zip(protocol()["counts"], lesson["fields"], strict=True):
+        assert n == field["n"]
+        assert sum(r.dwell for r in log[:n]) == pytest.approx(field["seconds"])
+        ids = [i for i, r in enumerate(log[:n]) if r.z == 0]
+        assert ids == field["indices"]
+        eq = equilibrium(log[:n], Instrument(2080, 28520, .4))[ids]
+        # The browser's drive and phase values are rounded for display.
+        np.testing.assert_allclose(eq, field["corrected"], atol=2e-6, rtol=0)
+        points = np.array([(log[i].x, log[i].y) for i in ids])
+        plane = plane_gp(points, eq, grid(protocol()), 0)[0]
+        np.testing.assert_allclose(plane.reshape(64, 64), field["fitted"], atol=3e-6, rtol=0)
+
+
+def test_two_pixel_example_and_figures(data):
+    from PIL import Image
+    from afm.physics import weights
+
+    channel = data["channels"][0]
+    delta = np.array(channel["center"]) - channel["corner"]
+    assert round(delta[0], 2) == 3.06
+    for end, expected in [(500, -73.83), (3000, -84.97)]:
+        w = weights(np.arange(end+1)/100, [0], Instrument(2080, 28520, .4))
+        assert round(1000 * (w @ delta[:end+1])[0], 2) == expected
+    for key, frames in (("sparse", 3), ("tipvoxel", 25), ("height", 1), ("integral", 1)):
+        with Image.open(RESULTS / (key+".png")) as image:
+            image.verify()
+        if frames > 1:
+            with Image.open(RESULTS / (key+".gif")) as image:
+                assert image.n_frames == frames
+                image.seek(frames-1)
+                image.load()
 
 
 def test_replay_fields_match_region_differences_and_scored_prefixes(data):

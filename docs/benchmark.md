@@ -1,6 +1,6 @@
 # Whole-map benchmark and reproduction guide
 
-[Project overview](../README.md) · [Regional sampling](decision.md) · [Interpolation and tip models](robustness.md) · [Open the benchmark](https://uegn.github.io/chemical-interaction-mapping-afm/?view=study)
+[Project overview](../README.md) · [Regional sampling](decision.md) · [Interpolation and tip models](robustness.md) · [Offline explorer](../TipQUEST.html) → **6 · Scan results** · [How TipVoxel works](tipvoxel.md)
 
 This is the original four-policy experiment and its separate fixed-budget replication. **Adaptive** here reallocates readings between heights and can stop early. The later **active** design changes XY sites for a regional comparison at a fixed budget. They answer different questions.
 
@@ -29,7 +29,7 @@ The whole tip contributes to the signal. We expect the wider body of the tip to 
 
 ## What the scan must do
 
-For [Microscopy Hackathon 3, challenge 3.5](<https://github.com/KalininGroup/2026_ML_for_Microscopy/blob/main/3.%20Active%20Experiment/3.5_Chemical%20Interaction%20Mapping%20of%20Surfaces%20with%20Atomic%20Force%20Microscopy/3.5_README.md>), we simulate the scan and ask **where to measure, at which heights, and how long to wait**. The aim is to use as few readings and as little time as possible while recovering the 3D energy map U(x, y, z), estimating the apex and bulk contributions, and quantifying uncertainty.
+We use a simulated scan to ask **where to measure, at which heights, and how long to wait**. The aim is to use as few readings and as little time as possible while recovering the 3D energy map U(x, y, z), estimating the apex and bulk contributions, and quantifying uncertainty.
 
 We test two different claims. On CoPc, we compare a sparse scan with an energy map reconstructed from all recorded frequency shifts. That tests sampling accuracy. On a synthetic surface, we know the energy and both tip contributions independently, so we can also test whether the reconstruction separates them correctly.
 
@@ -43,7 +43,7 @@ The [frozen protocol](../protocol.json) uses a 64 × 64 grid, x and y from 0.5 t
 2. Lateral-contrast RMSE ≤ **12.5 meV**, pooled over z = 0, 1 and 2 Å. Subtract each map's own mean at each height before differencing.
 3. Beat a laterally flat map on contrast: its error is 23.00 meV on CoPc and 8.71 meV on the synthetic sample.
 
-These are engineering tolerances, not an official rubric or experimental resolution. They correspond roughly to twice and half a room-temperature thermal energy, allowing more absolute background error than contrast error. Success is **pooled**, not required at every height: even the recommended scan has 13.97 meV mean contrast RMSE at z = 0 in the replication.
+We chose these tolerances for this study. They do not define the instrument’s resolution. They correspond roughly to twice and half a room-temperature thermal energy, allowing more absolute background error than contrast error. Success is **pooled**, not required at every height: even the recommended scan has 13.97 meV mean contrast RMSE at z = 0 in the replication.
 
 ## Matched comparisons
 
@@ -109,7 +109,7 @@ Within each plane, greedily minimize integrated posterior variance on a 19 × 19
 
 [Transient correction and spatial reconstruction](../src/afm/reconstruct.py) use the first drive shift per level as settled. For each short XY dwell, propagate the preceding noisy phase and drive with a linearized PLL matrix exponential, then estimate a constant equilibrium shift from both new channels by generalized least squares. The weights include previous and current measurement noise, with nominal drive SD 0.04 Hz. This assumes near-lock motion and negligible residual Z change. See [Wagner’s cantilever dynamics](https://arxiv.org/abs/1810.04237).
 
-Near planes use ordinary kriging with unknown constant mean and noise-subtracted sample power. Very low-power planes and all levels above 3.2 Å are pooled laterally. At the higher knots, continue only the 2.3 Å plane's centered contrast with multiplier exp[−(z−2.3)/1.3]. This development choice is a regularizer, not an identified force law. Natural cubic interpolation to a 0.02 Å mesh precedes inversion. The method estimates the background from **paid readings**, not the dense lateral mean.
+Near planes use ordinary kriging with unknown constant mean and noise-subtracted sample power. Very low-power planes and all levels above 3.2 Å are pooled laterally. At the higher knots, continue only the 2.3 Å plane's centered contrast with multiplier exp[−(z−2.3)/1.3]. This development choice is a regularizer, not an identified force law. Natural cubic interpolation to a 0.02 Å mesh precedes inversion. The method estimates the background from **the scan’s own readings**, not the dense lateral mean.
 
 ### Energy, tail and component convention
 
@@ -217,6 +217,16 @@ The synthetic adaptive stop passed 6/6 at 30–35 s, yet coverage was low. On Co
 
 ## Reproduce
 
+**To rebuild the local guide from saved observations** after installing the pinned requirements, run the following from the project root. This route does not open the external dataset or simulator. It reuses the archived image planes and energy replay, checks the study summaries against the local results, and fits the closest plane from the original fixed-scan log. The outputs are [TipQUEST.html](../TipQUEST.html), the [illustrated guide](../TipQUEST.pdf) and the new figures in [results](../results/).
+
+```powershell
+& .\.venv\Scripts\python.exe build_explorer.py --from-archive
+& .\.venv\Scripts\python.exe build_guide.py
+& .\.venv\Scripts\python.exe -m pytest -q
+```
+
+**For new acquisitions** use the full setup below.
+
 Tested on Windows 11, CPU, Python 3.14.6. Plotly’s Kaleido image export requires a local Chrome or Chromium installation; if needed install Chrome with the virtual environment’s `plotly_get_chrome` command. The HTML, PDF, MP4 and plots already in this repository require no rebuild. Commands below are PowerShell from the repository root. The virtual environment, third-party checkout, HDF5 files and scratch logs are not distributed. Use an empty sibling data directory or point `AFM_DATA` at an existing one containing the two inputs.
 
 ```powershell
@@ -250,9 +260,10 @@ Get-FileHash (Join-Path $env:AFM_DATA "CoPc_Current_FrequencyShift_clean.h5") -A
 & $py run_mismatch.py --workers 3
 & $py run_robustness.py --workers 3
 
-# Figures, two-page PDF, silent two-minute cut and completely offline HTML:
+# Archived presentation media (optional), then the local explorer and guide figures:
 & $py present.py --voice-ready
 & $py build_explorer.py --refresh-observations
+& $py build_guide.py
 
 # Optional: reproduce the original narrated film on Windows with Microsoft Zira installed.
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\submission\voice.ps1
@@ -269,6 +280,6 @@ The [regional controls](decision.md) use 48 comparison sessions, 60 allocation-s
 
 - [Dogan, Zahl, Altman &amp; Schwarz, CoPc/Au(111) data](https://doi.org/10.5281/zenodo.25105350), CC BY-NC 4.0. Maps and measurements here are transformed analyses, not unmodified input. [License](https://creativecommons.org/licenses/by-nc/4.0/).
 - [TipVoxel](https://github.com/yunusedogan/TipVoxel), PolyForm Noncommercial 1.0.0. Neither input is bundled. Respect their separate terms.
-- [Sader &amp; Jarvis, Applied Physics Letters (2004)](https://doi.org/10.1063/1.1667267) for inversion; [Wagner](https://arxiv.org/abs/1810.04237) for dynamics. Challenge by Eric Altman and Yunus Dogan.
+- [Sader &amp; Jarvis, Applied Physics Letters (2004)](https://doi.org/10.1063/1.1667267) for inversion; [Wagner](https://arxiv.org/abs/1810.04237) for dynamics. Eric Altman and Yunus Dogan proposed the [original problem](../README.md#sources-and-provenance).
 
-**Questions for the organizers:** Which heights and relative penalties for background, contrast, time and count should define success? Is an operational bare-substrate residual acceptable as “apex,” or is a particular physical decomposition required? What detection bandwidth, phase noise and drift should a competitive acquisition assume?
+**Open experimental questions.** Which heights and error tolerances matter for the comparison of interest? Is a corner-referenced residual adequate, or do we need an independent constraint on the tip contribution? What bandwidth, phase noise and drift characterize the instrument?
