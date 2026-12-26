@@ -1,6 +1,6 @@
 # What can 300 readings resolve?
 
-Two minutes · [Watch the film](https://uegn.github.io/chemical-interaction-mapping-afm/overview.mp4) · Offline synthetic narration (Microsoft Zira).
+Two minutes · [Watch the film](https://uegn.github.io/TipQUEST/overview.mp4) · Offline synthetic narration (Microsoft Zira).
 
 Maps and curves come from stored planes or measured scan prefixes. No interpolated animation frames.
 
@@ -54,6 +54,6 @@ Could we spend less on the ring? Reserving thirty-six readings recovered the sig
 
 ## 1:44–2:00 · Apex versus bulk
 
-**Choose the scan for the question.** Explore the data, change the budget and test the limits:  uegn.github.io/chemical-interaction-mapping-afm/
+**Choose the scan for the question.** Explore the data, change the budget and test the limits:  uegn.github.io/TipQUEST/
 
 Finally, what belongs to the tip apex? On synthetic data, changing which interaction we call background reversed the model ranking. Choose the scan for the question, and report what the map cannot establish.

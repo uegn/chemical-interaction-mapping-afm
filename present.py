@@ -20,8 +20,9 @@ from afm.story import render_story
 from afm.setup import RESULTS, ROOT, RUNS
 
 SUB = ROOT / "submission"
-SITE = "https://uegn.github.io/chemical-interaction-mapping-afm/"
-REPO = "https://github.com/uegn/chemical-interaction-mapping-afm"
+SITE = "https://uegn.github.io/TipQUEST/"
+SITE_LABEL = SITE.removeprefix("https://")
+REPO = "https://github.com/uegn/TipQUEST"
 FONTS = Path("C:/Windows/Fonts")
 REGULAR, BOLD = FONTS/"arial.ttf", FONTS/"arialbd.ttf"
 if not (REGULAR.exists() and BOLD.exists()):
@@ -173,7 +174,7 @@ SCENES = [
     ("balance", 1, "Follow-up experiment", "The contrast limit matters.",
      "36 reserved readings: 0/12 pass both at 12.50 meV. At 12.75 meV, 12/12 would pass (exploratory)."),
     ("stress", 1, "Apex versus bulk", "Choose the scan for the question.",
-     "Explore the data, change the budget and test the limits:  uegn.github.io/chemical-interaction-mapping-afm/"),
+     f"Explore the data, change the budget and test the limits:  {SITE_LABEL}"),
 ]
 
 
@@ -234,7 +235,7 @@ def voice_ready():
           "Original 15 s test: both regional designs matched the sign 12/12 but passed the whole-map test 0/12 times.")],
         [("balance", [12], *SCENES[7][2:])],
         [("stress", [16], "Apex versus bulk", "A corner reference does not isolate the last atom.",
-          "Choose the scan for the question.   /   Explore: uegn.github.io/chemical-interaction-mapping-afm/")],
+          f"Choose the scan for the question.   /   Explore: {SITE_LABEL}")],
     ]
     script = (SUB/"recording-copy.txt").read_text(encoding="utf-8")
     cues = re.findall(r"^(\d\d)\s+(\d:\d\d)–(\d:\d\d)$", script, re.MULTILINE)

@@ -1,6 +1,6 @@
 # TipQUEST | Quantitative Exploration of Tip–Sample Interactions
 
-TipQUEST continues *Beyond the Raster: What can 300 readings resolve?*, our project for the **2026 ML for Microscopy Hackathon, Challenge 3.5**. The [original submission](https://github.com/uegn/chemical-interaction-mapping-afm/tree/hackathon-2026) and [online scan replay](https://uegn.github.io/chemical-interaction-mapping-afm/) preserve the hackathon version. The new explorer and illustrated guide walk through the same experiments, from the instrument response to the energy maps.
+TipQUEST continues *Beyond the Raster: What can 300 readings resolve?*, our project for the **2026 ML for Microscopy Hackathon, Challenge 3.5**. The [original submission](https://github.com/uegn/TipQUEST/tree/hackathon-2026) and [online scan replay](https://uegn.github.io/TipQUEST/) preserve the hackathon version. The new explorer and illustrated guide walk through the same experiments, from the instrument response to the energy maps.
 
 **How much of a 3D nc-AFM scan do we need?** In 15 simulated seconds, a fixed scan passed our whole-map test in all 12 trials, yet reversed the energy ordering of two small regions every time. The answer depends on what we want to measure.
 
@@ -8,7 +8,7 @@ Suppose we want to compare the tip–sample interaction potential above the cent
 
 A stack of constant-height images gives a spectrum at every pixel. Acquiring the stack takes time. We ask **where to measure, at which heights, and how long to wait after each move** if the quantity we want to retain is the interaction energy *U(x, y, z)*. We also ask which part of that energy we can attribute to the tip apex.
 
-**[Read the six-page illustrated guide](TipQUEST.pdf)** or **[download the offline explorer](https://github.com/uegn/chemical-interaction-mapping-afm/raw/refs/heads/main/TipQUEST.html)** (18 MB) and open [TipQUEST.html](TipQUEST.html) in a browser. Follow views 1–6 to compare a simulated reading with the stored value, inspect a sparse fit and check the resulting energy maps. Once downloaded, the explorer needs no installation, external file or network connection. [Methods and reproduction](docs/benchmark.md) · [TipVoxel worked example](docs/tipvoxel.md) · [Regional tests](docs/decision.md)
+**[Read the six-page illustrated guide](TipQUEST.pdf)** or **[download the offline explorer](https://github.com/uegn/TipQUEST/raw/refs/heads/main/TipQUEST.html)** (18 MB) and open [TipQUEST.html](TipQUEST.html) in a browser. Follow views 1–6 to compare a simulated reading with the stored value, inspect a sparse fit and check the resulting energy maps. Once downloaded, the explorer needs no installation, external file or network connection. [Methods and reproduction](docs/benchmark.md) · [TipVoxel worked example](docs/tipvoxel.md) · [Regional tests](docs/decision.md)
 
 ## 1. Start with the two experimental channels
 
@@ -240,4 +240,4 @@ Eric Altman and Yunus Dogan wrote the [Challenge 3.5 problem statement](<https:/
 
 ### Hackathon archive
 
-The [December 17, 2026 snapshot](https://github.com/uegn/chemical-interaction-mapping-afm/tree/587b3325d233b1c0f48dcee51b31a51f4cdc06b2) contains the original code, results and README. The [submission materials](submission/) remain unchanged on this branch: [two-minute film](submission/overview.mp4) · [transcript](submission/script.md) · [two-page report](submission/summary.pdf) · [original offline explorer](submission/CoPc_Explorer.html). The original [hosted film](https://uegn.github.io/chemical-interaction-mapping-afm/overview.mp4), [report](https://uegn.github.io/chemical-interaction-mapping-afm/summary.pdf) and [interactive replay](https://uegn.github.io/chemical-interaction-mapping-afm/) are separate from the TipQUEST download above.
+The [December 17, 2026 snapshot](https://github.com/uegn/TipQUEST/tree/587b3325d233b1c0f48dcee51b31a51f4cdc06b2) contains the original code, results and README. The [submission materials](submission/) on this branch use updated links for the TipQUEST repository and Pages site: [two-minute film](submission/overview.mp4) · [transcript](submission/script.md) · [two-page report](submission/summary.pdf) · [original offline explorer](submission/CoPc_Explorer.html). The original [hosted film](https://uegn.github.io/TipQUEST/overview.mp4), [report](https://uegn.github.io/TipQUEST/summary.pdf) and [interactive replay](https://uegn.github.io/TipQUEST/) are separate from the TipQUEST download above.

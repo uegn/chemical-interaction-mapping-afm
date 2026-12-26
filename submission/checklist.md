@@ -18,10 +18,10 @@ One form per team per challenge. Include all designs in the same entry. No pull 
 
 | Field | Link |
 |---|---|
-| Code repository, including README | [github.com/uegn/chemical-interaction-mapping-afm](https://github.com/uegn/chemical-interaction-mapping-afm) |
-| Video pitch | [Two-minute MP4](https://uegn.github.io/chemical-interaction-mapping-afm/overview.mp4) · [Transcript](script.md) |
-| Documentation / write-up | [Two-page PDF](https://uegn.github.io/chemical-interaction-mapping-afm/summary.pdf) |
-| Interactive supplement | [Replay a scan](https://uegn.github.io/chemical-interaction-mapping-afm/) · [Feedback replay](https://uegn.github.io/chemical-interaction-mapping-afm/?view=feedback) · [10 s comparison](https://uegn.github.io/chemical-interaction-mapping-afm/?view=decision&seconds=10) · [Site spectra](https://uegn.github.io/chemical-interaction-mapping-afm/?view=spectra) |
+| Code repository, including README | [github.com/uegn/TipQUEST](https://github.com/uegn/TipQUEST) |
+| Video pitch | [Two-minute MP4](https://uegn.github.io/TipQUEST/overview.mp4) · [Transcript](script.md) |
+| Documentation / write-up | [Two-page PDF](https://uegn.github.io/TipQUEST/summary.pdf) |
+| Interactive supplement | [Replay a scan](https://uegn.github.io/TipQUEST/) · [Feedback replay](https://uegn.github.io/TipQUEST/?view=feedback) · [10 s comparison](https://uegn.github.io/TipQUEST/?view=decision&seconds=10) · [Site spectra](https://uegn.github.io/TipQUEST/?view=spectra) |
 
 For a permanent version of the code link, use the repository URL followed by `/tree/` and the final commit SHA. The live explorer, PDF and MP4 links above track the public Pages deployment. Offline copies: [HTML](CoPc_Explorer.html), [PDF](summary.pdf) and [MP4](overview.mp4). The viewer has no server or Jupyter dependency. Its optional full-resolution mode verifies and reads the HDF5 file locally.
 
