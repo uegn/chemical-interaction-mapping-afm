@@ -9,7 +9,8 @@ __pycache__/
 runs/
 submission/chemical-contrast-3.5.zip
 
-# Dataset and third-party simulator live outside the repo; never commit them
+# Local dataset and third-party simulator; never commit them
+/data/
 *.h5
 *.hdf5
 TipVoxel/

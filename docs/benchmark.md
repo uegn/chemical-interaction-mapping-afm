@@ -233,14 +233,17 @@ The synthetic adaptive stop passed 6/6 at 30–35 s, yet coverage was low. On Co
 
 **For new acquisitions** use the full setup below.
 
-Tested on Windows 11, CPU, Python 3.14.6. Plotly’s Kaleido image export requires a local Chrome or Chromium installation; if needed install Chrome with the virtual environment’s `plotly_get_chrome` command. The HTML, PDF, MP4 and plots already in this repository require no rebuild. Commands below are PowerShell from the repository root. The virtual environment, third-party checkout, HDF5 files and scratch logs are not distributed. Use an empty sibling data directory or point `AFM_DATA` at an existing one containing the two inputs.
+Tested on Windows 11, CPU, Python 3.14.6. Plotly’s Kaleido image export requires a local Chrome or Chromium installation; if needed install Chrome with the virtual environment’s `plotly_get_chrome` command. The HTML, PDF, MP4 and plots already in this repository require no rebuild. Commands below are PowerShell from the repository root. The virtual environment, third-party checkout, HDF5 files and scratch logs are not distributed.
+
+TipQUEST looks for the HDF5 file and the TipVoxel checkout in `data/` under the project root. Git ignores this directory. To keep both inputs elsewhere, set `AFM_DATA` to that directory before running the commands below.
 
 ```powershell
 py -3.14 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
 & $py -m pip install -r requirements.txt
-$env:AFM_DATA = Join-Path (Split-Path -Parent (Get-Location).Path) "chemical-interaction-mapping-afm-data"
-$tv = Join-Path $env:AFM_DATA "TipVoxel"
+$data = if ($env:AFM_DATA) { $env:AFM_DATA } else { Join-Path $PWD.Path "data" }
+New-Item -ItemType Directory -Path $data -Force | Out-Null
+$tv = Join-Path $data "TipVoxel"
 # Only if the checkout is missing:
 git clone https://github.com/yunusedogan/TipVoxel.git $tv
 git -C $tv checkout --detach 7e7827567af4ac62e67e88ad788c1be5f5c39daa
@@ -249,7 +252,7 @@ git -C $tv checkout --detach 7e7827567af4ac62e67e88ad788c1be5f5c39daa
 Obtain **CoPc_Current_FrequencyShift_clean.h5** from [Zenodo 25105350](https://doi.org/10.5281/zenodo.25105350) if missing and place it next to the TipVoxel folder, not inside it. Expected size: 286,240,479 bytes. SHA-256: `441277179fea0e882d7c50afa135e35f4babb768d755e1be87d7068359a32398`. The runners reject a mismatch, incorrect simulator commit or changed tracked simulator files. Do not overwrite a mismatched file.
 
 ```powershell
-Get-FileHash (Join-Path $env:AFM_DATA "CoPc_Current_FrequencyShift_clean.h5") -Algorithm SHA256
+Get-FileHash (Join-Path $data "CoPc_Current_FrequencyShift_clean.h5") -Algorithm SHA256
 & $py -m pytest --rootdir="$tv" -q "$tv\test_tipvoxel_api.py" "$tv\test_probe_dynamics.py" -p no:cacheprovider
 & $py -m pytest -q
 

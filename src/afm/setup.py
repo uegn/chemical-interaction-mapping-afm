@@ -10,7 +10,7 @@ from pathlib import Path
 import h5py
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = Path(os.environ.get("AFM_DATA", ROOT.parent / "chemical-interaction-mapping-afm-data")).resolve()
+DATA = Path(os.environ.get("AFM_DATA", ROOT / "data")).resolve()
 REAL = DATA / "CoPc_Current_FrequencyShift_clean.h5"
 TIP = DATA / "TipVoxel"
 SHA = "441277179fea0e882d7c50afa135e35f4babb768d755e1be87d7068359a32398"
