@@ -58,6 +58,12 @@ tip or substrate, the residual does not uniquely determine F₃.
 
 ### A controlled change of component definition
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../results/stress_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/stress.png">
+  <img src="../results/stress.png" alt="Apex error for three background models on uniform and structured synthetic data. The ranking changes when the broad term counts as apex.">
+</picture>
+
 The [uniform synthetic](../src/afm/reference.py) has a constant lateral background. The [structured synthetic](../run_robustness.py) adds a tilted background and a broad, off-center attractive term to asymmetric local features. Both use a finite-amplitude forward calculation independent of the inversion. The broad term (−100 meV peak, 2.85 Å decay) represents possible metal–molecule coupling, motivated by the distinct force contributions in [AVS SS-MoA-14](https://www.avsconferences.org/AVS2026/Sessions/Schedule/89742), not a fit to gold.
 
 Mean **apex / bulk** RMSE in meV, six noisy runs at 15 s:

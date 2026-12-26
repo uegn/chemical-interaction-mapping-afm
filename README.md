@@ -14,6 +14,7 @@ A stack of constant-height images gives a spectrum at every pixel. Acquiring the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/signals_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/signals.gif">
   <img src="results/signals.gif" alt="Constant-height frequency shift and tunneling current at increasing tip heights. Markers track the same site on the two maps and the corresponding frequency and current curves.">
 </picture>
 
@@ -26,7 +27,11 @@ The [experimental stack](https://doi.org/10.5281/zenodo.25105350) has 200 × 200
 
 ### Where might fewer lateral samples suffice?
 
-![The mean shift remains negative as the lateral spread approaches single-reading noise.](results/height.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/height_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/height.png">
+  <img src="results/height.png" alt="The mean shift remains negative as the lateral spread approaches single-reading noise.">
+</picture>
 
 **Figure 2.** Left: mean Δf across each plane. Right: standard deviation (SD) across pixels compared with the file’s noise estimates for a single reading. The right axis is logarithmic. Spatial variation and measurement noise are different quantities.
 
@@ -36,9 +41,24 @@ The lateral SD falls from 1.81 Hz at 0 Å to 0.046 Hz at 5 Å and 0.011 Hz at 10
 
 The full stack lets us repeat a scan on the same specimen in software. [TipVoxel 1.1](https://github.com/yunusedogan/TipVoxel/tree/7e7827567af4ac62e67e88ad788c1be5f5c39daa) uses that stack as its source of equilibrium Δf and current. Our scan program cannot open an image. It sends one command at a time: **go to (*x, y, z*), wait for a specified dwell, return one reading**.
 
-![XY step from A to B with the simulated PLL drive approaching the equilibrium shift at B over 250 ms.](results/tipvoxel.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/tipvoxel_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/tipvoxel.gif">
+  <img src="results/tipvoxel.gif" alt="XY step from A to B with the simulated PLL drive approaching the equilibrium shift at B over 250 ms.">
+</picture>
 
-**Figure 3.** [Static trace](results/tipvoxel.png) · [Recorded data](results/instrument.json). At *z* = 0, start at A = (10, 10) Å and command B = (2, 2) Å. The dashed line is the equilibrium value at B, available here for diagnosis only. This test has no added noise.
+**Figure 3.** [Recorded data](results/instrument.json). At *z* = 0, start at A = (10, 10) Å and command B = (2, 2) Å. The dashed line is the equilibrium value at B, available here for diagnosis only. This test has no added noise.
+
+<details>
+<summary>View the complete 250 ms trace</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/tipvoxel_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/tipvoxel.png">
+  <img src="results/tipvoxel.png" alt="The PLL drive settles toward the stored frequency shift at B after the lateral step from A.">
+</picture>
+
+</details>
 
 The simulated lateral move is instantaneous. The phase-locked loop (PLL) still has the state it acquired at A. After 10 ms at B, the drive shift is **−3.223 Hz**, while the stored shift at B is **−5.038 Hz**. The discrepancy is a transient, even though the tip is already at B. In a vertical move the modeled *z* stage also takes time to settle.
 
@@ -46,10 +66,11 @@ The simulator returns the drive shift and phase at the **end** of each dwell. Ou
 
 ## 3. How do we allocate 15 seconds?
 
-In [three diagnostic moves](results/dynamics.png), the drive took 110–130 ms to remain within 0.035 Hz of the final reference over the rest of the trace. The fixed scan allows **135 ms at the first site of each plane**. At subsequent sites in the same plane it waits **35 ms** and uses the previous and current drive and phase to correct for the PLL response.
+In [three diagnostic moves](docs/tipvoxel.md#3-change-height-instead-of-xy), the drive took 110–130 ms to remain within 0.035 Hz of the final reference over the rest of the trace. The fixed scan allows **135 ms at the first site of each plane**. At subsequent sites in the same plane it waits **35 ms** and uses the previous and current drive and phase to correct for the PLL response.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/packet_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/packet.gif">
   <img src="results/packet.gif" alt="The first five seconds of the fixed scan. The left view shows visited XY sites at the current height. The right view shows completed dwells at 15 different heights.">
 </picture>
 
@@ -65,9 +86,24 @@ Three passes give **300 individual XYZ readings in 15 simulated seconds**, not 3
 
 ## 4. Reconstruct a plane, then a spectrum
 
-![Closest-plane sampled shifts, spatial fit and withheld stored plane at 5, 10 and 15 seconds.](results/sparse.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/sparse_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/sparse.gif">
+  <img src="results/sparse.gif" alt="Closest-plane sampled shifts, spatial fit and withheld stored plane at 5, 10 and 15 seconds.">
+</picture>
 
-**Figure 5.** [Static 15 s comparison](results/sparse.png). One fixed scan, noise seed 101. The dots show estimated equilibrium shifts at **11, 22 and 33 sites** in successive frames. All three panels use the same Hz scale. Only the left panel provides inputs to the spatial fit. The stored plane on the right is sampled on the same 64 × 64 grid as the middle panel for comparison.
+**Figure 5.** One fixed scan, noise seed 101. The dots show estimated equilibrium shifts at **11, 22 and 33 sites** in successive frames. All three panels use the same Hz scale. Only the left panel provides inputs to the spatial fit. The stored plane on the right is sampled on the same 64 × 64 grid as the middle panel for comparison.
+
+<details>
+<summary>View the 15 s comparison</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/sparse_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/sparse.png">
+  <img src="results/sparse.png" alt="The 33 closest-plane readings, their spatial fit and the withheld reference at 15 s.">
+</picture>
+
+</details>
 
 Look at the two lower lobes in the stored plane. At 15 s the fit still merges much of their contrast. A 64 × 64 output array gives us 4,096 predicted values at this height. It does not give us 4,096 independent observations.
 
@@ -77,6 +113,7 @@ We use a Gaussian process with a Matérn kernel to interpolate the six closest p
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/spectra_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/spectra.png">
   <img src="results/spectra.png" alt="Frequency shift and STM current from three pixels, with normal force and interaction energy inferred from frequency shift. The center and annulus pixels differ strongly in current and have similar energy curves.">
 </picture>
 
@@ -84,7 +121,11 @@ We use a Gaussian process with a Matérn kernel to interpolate the six closest p
 
 For conservative interactions, the frequency shift depends on the force over a tip oscillation. We use the finite-amplitude [Sader–Jarvis inversion](https://doi.org/10.1063/1.1667267) with *k* = 2,080 N/m, *f*₀ = 28,520 Hz and *A* = 40 pm. The implementation integrates Δf directly for *U*, with Δf set to zero beyond 30 Å and *U*(∞) = 0. A laterally uniform tail changes absolute energy but cancels in differences at the same height. [Equation, units and tail check](docs/benchmark.md#energy-tail-and-component-convention)
 
-![A minus B frequency difference versus height and partial energy integral versus upper limit.](results/integral.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/integral_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/integral.png">
+  <img src="results/integral.png" alt="A minus B frequency difference versus height and partial energy integral versus upper limit.">
+</picture>
 
 **Figure 7.** Return to pixels A and B in Figure 3. At closest approach, Δf at A exceeds Δf at B by 3.06 Hz. The order reverses as the tip retracts. On the right we keep the observation height at **0 Å** and change only how much of the two stored curves we integrate. With a 5 Å upper limit, *U* at A minus *U* at B is −73.83 meV. With 30 Å it is −84.97 meV. These are **two individual pixels**, not regional averages.
 
@@ -105,6 +146,7 @@ Our [map criterion](protocol.json) has two parts. Total root-mean-square error (
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/cost_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/cost.png">
   <img src="results/cost.png" alt="Total and near-contrast errors versus simulated time and reading count for four methods; bars show one standard deviation over six runs.">
 </picture>
 
@@ -122,10 +164,22 @@ After inspecting the [first six runs](results/regions.json), we chose a smaller 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/decision_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/decision.gif">
   <img src="results/decision.gif" alt="Energy contrast at 5, 10 and 15 seconds. The fixed and active estimates use the same budget. The dense center-minus-ring difference is +3.41 meV; at 15 seconds the fixed mean is −1.30 and the active mean is +2.34 meV.">
 </picture>
 
-**Figure 9.** [Final frame](results/decision.png). Dots mark sampled sites at the closest plane. The circles define the two regions. Each sparse map shows one run; the differences are means over 12 paired runs. We [specified the comparison](decision_protocol.json) before drawing these new noise seeds. All four designs used the same height sequence, dwell times, reconstruction and budget. Only the XY positions changed.
+**Figure 9.** Dots mark sampled sites at the closest plane. The circles define the two regions. Each sparse map shows one run; the differences are means over 12 paired runs. We [specified the comparison](decision_protocol.json) before drawing these new noise seeds. All four designs used the same height sequence, dwell times, reconstruction and budget. Only the XY positions changed.
+
+<details>
+<summary>View the final frame at 15 s</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/decision_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/decision.png">
+  <img src="results/decision.png" alt="At 15 s the fixed scan reverses the center–ring ordering, while active selection recovers its sign.">
+</picture>
+
+</details>
 
 | Design at 15 s           | Mean disk − annulus | Sign agrees with dense reference | Map passes |
 | :----------------------- | -------------------: | -------------------------------: | ---------: |
@@ -142,6 +196,7 @@ Both regional designs reserve 72 of 300 readings and share their first 100 readi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/feedback_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/feedback.gif">
   <img src="results/feedback.gif" alt="After 100 and 200 readings, the active controller selects four sites on the closest plane. An amber star marks each selection and the bars rank competing sites.">
 </picture>
 
@@ -149,6 +204,7 @@ Both regional designs reserve 72 of 300 readings and share their first 100 readi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/timing_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/timing.png">
   <img src="results/timing.png" alt="Original scans: active matches the sign 10 out of 12 times at 10 seconds, and geometric zero. Separate 10-second repeats: live active 11, reused active sites 12 and geometric zero out of 12.">
 </picture>
 
@@ -163,6 +219,7 @@ The paired difference in absolute error, live minus reused, was **−0.08 meV** 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/sensitivity_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/sensitivity.png">
   <img src="results/sensitivity.png" alt="The contrast in frequency shift changes sign with height. The energy integral converges to +3.41 meV on the scoring grid and +2.48 meV on the stored grid.">
 </picture>
 
@@ -174,6 +231,7 @@ The centered dense difference falls from **+3.41 to +2.48 meV** on the finer sto
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/balance_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/balance.png">
   <img src="results/balance.png" alt="For 0, 18, 36, 54 and 72 reserved readings the sign was correct 1, 5, 12, 11 and 12 times out of 12; only the zero-reservation design passed the map test.">
 </picture>
 
@@ -186,6 +244,7 @@ In a separate 60-scan follow-up, reserving 36 readings recovered the sign in 12/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/scan_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="results/scan.gif">
   <img src="results/scan.gif" alt="From 5 to 45 seconds, the fixed estimate gradually recovers the closest-plane center-minus-ring sign, reaching agreement in five of six runs.">
 </picture>
 
@@ -199,12 +258,13 @@ We subtract the mean energy in four corner regions at each height as a **bulk-ti
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/fixed_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="results/fixed.png">
   <img src="results/fixed.png" alt="At zero, one and two ångströms, compare the dense inversion, estimated total, corner background, local residual and 95 percent interval half-width for total energy.">
 </picture>
 
 **Read the maps from left to right.** The dense reference and the sparse estimate show total energy. Subtract the third column (corner mean) from the second to obtain the fourth (residual). The last column shows uncertainty in the total, not in that separation.
 
-On synthetic data we know both components. With a uniform background, the corner method gave **3.53 meV** apex RMSE. With an asymmetric molecule and structured background, a spatially varying model improved apex RMSE from **11.50 to 6.67 meV**. Assigning the broad metal–molecule interaction to the apex instead reversed the ranking on identical readings. [Compare the models](results/stress.png) · [How the controls work](docs/robustness.md)
+On synthetic data we know both components. With a uniform background, the corner method gave **3.53 meV** apex RMSE. With an asymmetric molecule and structured background, a spatially varying model improved apex RMSE from **11.50 to 6.67 meV**. Assigning the broad metal–molecule interaction to the apex instead reversed the ranking on identical readings. [Compare the models](docs/robustness.md#a-controlled-change-of-component-definition) · [How the controls work](docs/robustness.md)
 
 ## 9. Which uncertainties remain?
 

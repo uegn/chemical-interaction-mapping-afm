@@ -10,6 +10,7 @@ The [CoPc/Au(111) dataset](https://doi.org/10.5281/zenodo.25105350) contains **t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/dataset_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/dataset.png">
   <img src="../results/dataset.png" alt="Two images of cobalt phthalocyanine on gold at the closest recorded height. Rings at the same pixel link the frequency-shift and tunneling-current images to two curves versus height.">
 </picture>
 
@@ -60,6 +61,7 @@ At **equal count** (300), the raster took 45 s and scored 72.62 / 77.09 meV (tot
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/cost_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/cost.png">
   <img src="../results/cost.png" alt="Run means and SD against seconds and reading count, with separate total and contrast limits">
 </picture>
 
@@ -80,6 +82,7 @@ Adaptive minus fixed contrast RMSE was **+0.029 ± 0.028 meV** across pairs. Tha
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/fixed_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/fixed.png">
   <img src="../results/fixed.png" alt="Dense inversion, estimated total potential, apex residual, corner bulk and nominal uncertainty at three heights for the fixed design">
 </picture>
 
@@ -130,6 +133,7 @@ The adaptive scanner stops after two consecutive packets whose predicted RMS err
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/sampling_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/sampling.png">
   <img src="../results/sampling.png" alt="Adaptive sampling sequence at two heights and allocation compared with fixed at the same budget">
 </picture>
 
@@ -139,6 +143,7 @@ At 25 s in seed 101, adaptation increased the 2.3 Å allocation from 40 to 85 an
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/contrast_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/contrast.png">
   <img src="../results/contrast.png" alt="Dense and estimated contrast, and signed errors, at zero and four angstroms">
 </picture>
 
@@ -149,6 +154,7 @@ Replaying the **same adaptive observations** at 15 s without transient correctio
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../results/maps_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/maps.png">
   <img src="../results/maps.png" alt="Adaptive online stop at 25 s; not the recommended design">
 </picture>
 

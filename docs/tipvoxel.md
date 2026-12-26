@@ -34,7 +34,11 @@ second = sim.hold(0.010)                      # B, after 20 ms in total
 print(first.frequency_shift_hz, second.frequency_shift_hz)
 ```
 
-![The XY command ends at the corner while the drive is still settling.](../results/tipvoxel.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../results/tipvoxel_dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="../results/tipvoxel.gif">
+  <img src="../results/tipvoxel.gif" alt="The XY command ends at the corner while the drive is still settling.">
+</picture>
 
 Read the blue curve against the dashed reference at B (−5.037735 Hz). The dotted line on the image joins the commanded sites; no intermediate XY readings were taken.
 
@@ -50,7 +54,11 @@ The distinction between **first crossing** and **remaining within tolerance** ex
 
 ## 3. Change height instead of XY
 
-![Three saved step tests: one lateral move and two changes of height.](../results/dynamics.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../results/dynamics_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/dynamics.png">
+  <img src="../results/dynamics.png" alt="Three saved step tests: one lateral move and two changes of height.">
+</picture>
 
 In **2 · TipVoxel**, select **Raise z** or **Lower z**. The left plot shows the zero-drift model for the stage; the right shows the recorded PLL endpoints. For a step from 1 to 3 Å, the modeled height after 15 ms is about 2.26 Å:
 
@@ -76,7 +84,11 @@ For reading 1 we accept the drive after the long dwell. For reading 2 the PLL ha
 
 The [linearized PLL estimator](../src/afm/reconstruct.py) solves that question with a noise-weighted fit. It estimates −4.836 Hz, a correction of −0.362 Hz. The correction at the third site has the opposite sign. There is no single offset to subtract from an entire image. The method assumes near-lock dynamics and negligible motion in *z* during these short lateral dwells. The last column is a calculation, not a second measurement.
 
-![Thirty-three estimates at the closest height, their spatial interpolation and the withheld image.](../results/sparse.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../results/sparse_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="../results/sparse.png">
+  <img src="../results/sparse.png" alt="Thirty-three estimates at the closest height, their spatial interpolation and the withheld image.">
+</picture>
 
 After the first 11 commands the scan changes height. It returns to the closest plane in each of two later passes. At 15 s the fit on this plane uses 33 values from the last column, not all 300 observations. The other 267 contribute to the spectra through the other 14 heights. Figure C is available only for comparison.
 

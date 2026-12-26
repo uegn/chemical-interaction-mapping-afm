@@ -7,9 +7,9 @@ from PIL import Image
 import plotly.graph_objects as go
 
 from build_explorer import OUTPUT, embedded
-from src.afm.figures import COOL, Panel, export
+from src.afm.figures import COOL, Panel, export, theme_name
 from src.afm.physics import weights
-from src.afm.setup import Instrument, RESULTS, RUNS
+from src.afm.setup import Instrument, RUNS
 from viewer.print_guide import print_guide
 
 
@@ -21,11 +21,11 @@ def closest(data):
     return stack.reshape(-1, 200, 200)[data["heights"].index(0)]
 
 
-def step_frame(raw, lesson, n):
+def step_frame(raw, lesson, n, dark=False):
     s = lesson["steps"]["XY"]
     t = np.arange(1, len(s["drive_hz"])+1)*lesson["dt_ms"]
     target, drive = s["target_hz"], s["drive_hz"][:n]
-    p = Panel(585, dark=False, width=1260)
+    p = Panel(585, dark, width=1260)
     p.header("One lateral step at constant height", "TipVoxel diagnostic   /   z = 0 Å   /   No added noise   /   Reset at A, then 10 ms dwells at B")
     p.label(65, 124, "Stored Δf  ·  x and y in Å", 21, bold=True)
     p.image(65, 153, 335, raw, [-8, 2], COOL, field=True, unit=" Hz")
@@ -46,11 +46,11 @@ def step_frame(raw, lesson, n):
     return p
 
 
-def fit_frame(raw, replay, field, seed):
+def fit_frame(raw, replay, field, seed, dark=False):
     xy = np.array(replay["points"])[field["indices"], :2]
     ix = np.rint(np.array(replay["axis"])*10).astype(int)
     reference = raw[np.ix_(ix, ix)]
-    p = Panel(593, dark=False, width=1260)
+    p = Panel(593, dark, width=1260)
     p.header(f"Closest plane after {field['seconds']:g} s   /   {len(xy)} of {field['n']} readings at z = 0 Å",
              f"Fixed scan   /   Seed {seed}   /   x and y in Å   /   Same frequency scale in all panels")
     for x, title in zip((62, 475, 888), ("A   Sampled sites", "B   Spatial fit", "C   Stored plane")):
@@ -68,11 +68,11 @@ def fit_frame(raw, replay, field, seed):
     return p
 
 
-def height_panel(data):
+def height_panel(data, dark=False):
     channel = data["channels"][0]
     z = np.arange(1001)/100
     levels = np.array(data["heights"])/100
-    p = Panel(492, dark=False, width=1260)
+    p = Panel(492, dark, width=1260)
     p.header("What changes as the tip retracts?",
              "Stored Δf across 40,000 pixels at each height   /   First 10 Å of the 30 Å stack")
     p.label(97, 125, "Plane mean", 22, p.blue, bold=True)
@@ -103,9 +103,9 @@ def accumulation(data):
     return z, diff, z[cuts], gap
 
 
-def energy_panel(data):
+def energy_panel(data, dark=False):
     z, diff, cut, gap = accumulation(data)
-    p = Panel(510, dark=False, width=1260)
+    p = Panel(510, dark, width=1260)
     p.header("How much of the spectrum contributes to U at z = 0 Å?",
              "Two pixels, A minus B   /   A = (10, 10) Å   /   B = (2, 2) Å   /   Dense inversion")
     p.label(100, 128, "Frequency difference at each height", 22, p.blue, bold=True)
@@ -124,29 +124,40 @@ def energy_panel(data):
     return p
 
 
-def render():
-    data = embedded(OUTPUT)
-    raw, lesson = closest(data), data["lesson"]
+def render_theme(data, raw, dark):
+    lesson = data["lesson"]
     frames = RUNS / "guide"
     frames.mkdir(parents=True, exist_ok=True)
-    jobs = [(height_panel(data), RESULTS/"height.png"), (energy_panel(data), RESULTS/"integral.png")]
+    jobs = [(height_panel(data, dark), theme_name("height", dark)),
+            (energy_panel(data, dark), theme_name("integral", dark))]
     sequences = {
-        "tipvoxel": [step_frame(raw, lesson, i) for i in range(1, 26)],
-        "sparse": [fit_frame(raw, data["replay"], f, lesson["seed"]) for f in lesson["fields"]]
+        "tipvoxel": [step_frame(raw, lesson, i, dark)
+                     for i in range(1, len(lesson["steps"]["XY"]["drive_hz"])+1)],
+        "sparse": [fit_frame(raw, data["replay"], f, lesson["seed"], dark) for f in lesson["fields"]]
     }
+    paths = {}
     for key, panels in sequences.items():
-        for j, panel in enumerate(panels):
-            jobs.append((panel, frames/f"{key}-{j}.png"))
+        stem = theme_name(key, dark).stem
+        paths[key] = [frames/f"{stem}-{j}.png" for j in range(len(panels))]
+        jobs.extend(zip(panels, paths[key], strict=True))
     export(jobs)
-    for key, panels in sequences.items():
+    for key, sequence in paths.items():
         images = []
-        for j in range(len(panels)):
-            with Image.open(frames/f"{key}-{j}.png") as im:
+        for path in sequence:
+            with Image.open(path) as im:
                 images.append(im.convert("RGB"))
-        images[-1].save(RESULTS/f"{key}.png")
+        images[-1].save(theme_name(key, dark))
         durations = [1800]+[300]*(len(images)-2)+[2600] if key=="tipvoxel" else [2300, 2300, 3700]
-        images[0].save(RESULTS/f"{key}.gif", save_all=True, append_images=images[1:],
+        images[0].save(theme_name(key, dark, "gif"), save_all=True, append_images=images[1:],
                        duration=durations, loop=0, optimize=False)
+
+
+def render():
+    """Both README themes use the same data. The print guide reads the light PNGs."""
+    data = embedded(OUTPUT)
+    raw = closest(data)
+    for dark in (False, True):
+        render_theme(data, raw, dark)
 
 
 if __name__ == "__main__":
